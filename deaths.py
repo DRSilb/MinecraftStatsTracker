@@ -49,7 +49,7 @@ def load(path, players):
                 killer = ('unknown', name)
         date = datetime.date.fromisoformat(day)
         deaths.append({
-            'date': f'{date:%B} {date.day}, {date.year}', 'player': victim, 'killer': killer,
+            'day': date, 'date': f'{date:%B} {date.day}, {date.year}', 'player': victim, 'killer': killer,
             'killer_name': current.get(killer[1], killer[1]) if killer else None,
             'story': f'{current.get(victim, victim)} {message}',
         })

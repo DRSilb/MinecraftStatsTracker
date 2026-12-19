@@ -93,6 +93,66 @@ def values_over_time(history, player_id, key):
     return values
 
 
+# --- Deaths, day by day ---
+
+DEATH_KEYS = [('total', 'deaths'), ('minecraft:custom', 'minecraft:deaths')]
+
+
+def add_deaths(history, deaths):
+    """Keeps the days of the deaths in the server's logs, under the stats that count them."""
+    days = history['days'] = {}
+
+    def add(key, player_id, day):
+        days.setdefault(key, {}).setdefault(player_id, []).append(day)
+
+    for death in deaths:
+        for key in DEATH_KEYS:
+            add(key, death['player'], death['day'])
+        kind, killer = death['killer'] or (None, None)
+        if kind == 'player':
+            add(('minecraft:killed_by', 'minecraft:player'), death['player'], death['day'])
+            add(('minecraft:custom', 'minecraft:player_kills'), killer, death['day'])
+        elif kind == 'mob':
+            add(('minecraft:killed_by', killer), death['player'], death['day'])
+
+
+def day_by_day(history, player_ids, key):
+    """(dates, {player ID: values}) with the logged days filled in between the saved copies.
+
+    The saved numbers are always kept. The logs only say when, in between two of them,
+    the number went up, and can never take it past either one.
+    """
+    logged = {p: sorted(history['days'][key].get(p, [])) for p in player_ids}
+    copies_of = {p: [(d, v) for d, v in zip(history['dates'], values_over_time(history, p, key)) if v is not None]
+                 for p in player_ids}
+    dates = set(history['dates'])
+    starts = {}
+    for p, days in logged.items():
+        if days and copies_of[p]:
+            dates.update(d for d in days if d < history['dates'][-1])
+            # Start the line from before the first one.
+            starts[p] = min(days[0] - datetime.timedelta(days=1), copies_of[p][0][0])
+            dates.add(starts[p])
+    dates = sorted(dates)
+
+    def value(p, date):
+        before, after = 0, None
+        for day, saved in copies_of[p]:
+            if day == date:
+                return saved
+            if day > date:
+                after = day, saved
+                break
+            before = saved
+        if not after or date < starts.get(p, after[0]):
+            return None
+        day, saved = after
+        still_to_come = sum(date < d <= day for d in logged[p])
+        return max(before, min(saved, saved - still_to_come))
+
+    return dates, {p: [value(p, date) for date in dates] for p in player_ids}
+
+
 # --- Axes ---
 
 def axis_unit(category, stat, top):
@@ -161,14 +221,20 @@ def chart(history, players, category, stat, text, key=None, height=TALL):
 
     category and stat decide the units; key is where the values are, when that's a total.
     """
-    lines = [{'id': p['id'], 'name': p['display_name'],
-              'values': values_over_time(history, p['id'], key or (category, stat))} for p in players]
+    key = key or (category, stat)
+    # Deaths are known to the day, and stay the same until the next one, so those lines go up in steps.
+    steps = key in history.get('days', {})
+    if steps:
+        dates, values = day_by_day(history, [p['id'] for p in players], key)
+    else:
+        dates, values = history['dates'], {p['id']: values_over_time(history, p['id'], key) for p in players}
+    lines = [{'id': p['id'], 'name': p['display_name'], 'values': values[p['id']]} for p in players]
     lines = [line for line in lines if line['values'][-1]]
     lines.sort(key=lambda line: (-line['values'][-1], line['name'].lower()))
     lines = lines[:CHART_PLAYERS]
     # Dates from before any of these players were around would only be empty space.
     start = min((sum(v is None for v in line['values']) for line in lines), default=0)
-    dates = history['dates'][start:]
+    dates = dates[start:]
     for line in lines:
         line['values'] = line['values'][start:]
     if len(dates) < 2 or not any(len({v for v in line['values'] if v is not None}) > 1 for line in lines):
@@ -180,11 +246,14 @@ def chart(history, players, category, stat, text, key=None, height=TALL):
     xs = [100 * (d - dates[0]).days / span for d in dates]
     for line in lines:
         points = [(x, 100 - 100 * v / top) for x, v in zip(xs, line['values']) if v is not None]
-        line['path'] = 'M' + 'L'.join(f'{x:.2f} {y:.2f}' for x, y in points)
+        if steps:
+            line['path'] = f'M{points[0][0]:.2f} {points[0][1]:.2f}' + ''.join(f'H{x:.2f}V{y:.2f}' for x, y in points[1:])
+        else:
+            line['path'] = 'M' + 'L'.join(f'{x:.2f} {y:.2f}' for x, y in points)
         line['area'] = f"{line['path']}L{points[-1][0]:.2f} 100L{points[0][0]:.2f} 100Z"
         # Nightly copies would run together, so only dot the ones with room around them.
         dots, last = [], -math.inf
-        for x, y in points:
+        for x, y in [] if steps else points:
             if x - last >= 2:
                 dots.append((x, y))
                 last = x
@@ -194,7 +263,7 @@ def chart(history, players, category, stat, text, key=None, height=TALL):
         line['label_y'] = y
     return {
         'height': height, 'lines': lines, 'grid': grid, 'months': date_axis(dates[0], dates[-1]),
-        'dates': labels,
+        'dates': labels, 'steps': steps,
         'hover': {
             'x': [round(x, 2) for x in xs],
             'dates': labels,
@@ -230,5 +299,12 @@ def player_charts(history, player):
 
 
 def chart_columns(charts):
-    """One table column for each of a player's charts. They all cover the same dates."""
-    return [{'name': c['title'], 'text': c['lines'][0]['text']} for c in charts]
+    """(dates, a column for each of a player's charts) for one table. Deaths have extra dates, which are left out."""
+    if not charts:
+        return [], []
+    dates = min((c['dates'] for c in charts), key=len)
+    columns = []
+    for c in charts:
+        text = dict(zip(c['dates'], c['lines'][0]['text']))
+        columns.append({'name': c['title'], 'text': [text.get(date) for date in dates]})
+    return dates, columns

@@ -161,7 +161,7 @@
         <h2>Over time</h2>
         <span class="link ml-auto text-sm text-muted"><span class="group-open:hidden">Show graphs</span><span class="hidden group-open:inline">Hide</span></span>
     </summary>
-    <p class="mt-1 text-sm text-muted">The dots are saved copies of the stats. The lines just join them up.</p>
+    <p class="mt-1 text-sm text-muted">The dots are saved copies of the stats. The lines just join them up.{% if charts|selectattr('steps')|list %} Deaths come from the server's logs, so those are day by day.{% endif %}</p>
     <div class="mt-5 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
         {% for chart in charts %}
         <div>
@@ -170,7 +170,7 @@
         </div>
         {% endfor %}
     </div>
-    {{ numbers(charts[0].dates, chart_columns, sheet.name) }}
+    {{ numbers(chart_table[0], chart_table[1], sheet.name) }}
 </details>
 {% endif %}
 

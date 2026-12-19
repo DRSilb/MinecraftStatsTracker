@@ -267,6 +267,7 @@ def load_all_data():
     HISTORY = progress.load(HISTORY_DIR, list(PLAYER_FILES_DATA.values()), datetime.date.today())
     logging.info(f"Loaded {len(HISTORY['dates'])} dates of history.")
     DEATHS = deaths.load(DEATHS_FILE_PATH, list(PLAYER_FILES_DATA.values()))
+    progress.add_deaths(HISTORY, DEATHS)
     logging.info(f"Loaded {len(DEATHS)} deaths.")
     logging.info(f"--- Server Data Loading Complete. {len(PLAYER_FILES_DATA)} unique players processed. ---")
 
@@ -365,7 +366,7 @@ def player_page(player_id):
     charts = progress.player_charts(HISTORY, PLAYER_FILES_DATA[player_id])
     return render_template(
         'player.html', sheet=sheet, player_count=len(PLAYER_FILES_DATA),
-        charts=charts, chart_columns=progress.chart_columns(charts))
+        charts=charts, chart_table=progress.chart_columns(charts))
 
 @app.route('/stats')
 @app.route('/stats/<category>')
