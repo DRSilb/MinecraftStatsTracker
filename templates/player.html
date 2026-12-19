@@ -76,6 +76,9 @@
             {%- endif -%}
         </p>
         <svg class="absolute h-0 w-0" aria-hidden="true">
+            {% for shade in (20, 42) %}
+            <filter id="shade-{{ shade }}" color-interpolation-filters="sRGB"><feComponentTransfer>{% for c in 'RGB' %}<feFunc{{ c }} type="linear" slope="{{ 1 - shade / 100 }}"/>{% endfor %}</feComponentTransfer></filter>
+            {% endfor %}
             {% for tint in sheet.chest.tints %}
             <filter id="tint-{{ tint[1:] }}" color-interpolation-filters="sRGB"><feFlood flood-color="{{ tint }}"/><feBlend in2="SourceGraphic" mode="multiply"/><feComposite in2="SourceGraphic" operator="in"/></filter>
             {% endfor %}

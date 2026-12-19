@@ -41,12 +41,14 @@
 {% macro item(icon) -%}
 <svg class="item" viewBox="{{ '0 0 16 16' if icon.flat else '-8 -8 16 16' }}" aria-hidden="true">
     {%- for p in icon.pieces -%}
+    {#- A shadow laid over glass would fill in the clear part, so glass is darkened itself. -#}
+    {%- set clear = 'glass' in p.texture -%}
     {%- set image -%}
-    <image href="{{ p.texture }}" width="16" height="{{ p.height }}"{% if p.tint %} filter="url(#tint-{{ p.tint[1:] }})"{% endif %}/>
+    <image href="{{ p.texture }}" width="16" height="{{ p.height }}"{% if p.tint %} filter="url(#tint-{{ p.tint[1:] }})"{% elif clear and p.shade %} filter="url(#shade-{{ (p.shade * 100)|round|int }})"{% endif %}/>
     {%- endset -%}
     {%- if icon.flat -%}{{ image }}{%- else -%}
     {%- set x, y, w, h = p.part -%}
-    <g transform="matrix({{ p.matrix|join(' ') }})"><svg x="{{ x }}" y="{{ y }}" width="{{ w }}" height="{{ h }}" viewBox="{{ x }} {{ y }} {{ w }} {{ h }}">{{ image }}{% if p.shade %}<rect x="{{ x }}" y="{{ y }}" width="{{ w }}" height="{{ h }}" opacity="{{ p.shade }}"/>{% endif %}</svg></g>
+    <g transform="matrix({{ p.matrix|join(' ') }})"><svg x="{{ x }}" y="{{ y }}" width="{{ w }}" height="{{ h }}" viewBox="{{ x }} {{ y }} {{ w }} {{ h }}">{{ image }}{% if p.shade and not clear %}<rect x="{{ x }}" y="{{ y }}" width="{{ w }}" height="{{ h }}" opacity="{{ p.shade }}"/>{% endif %}</svg></g>
     {%- endif -%}
     {%- endfor -%}
 </svg>

@@ -209,17 +209,17 @@
 
   /* An open chest, with the game's raised edges and sunken slots in the night palette. */
   .chest {
-    @apply grid bg-[#465562] p-2 sm:p-3;
+    @apply grid bg-[#6B7C8A] p-2 sm:p-3;
     grid-template-columns: repeat(9, minmax(0, 1fr));
-    box-shadow: inset 2px 2px theme("colors.line"), inset -2px -2px theme("colors.night");
+    box-shadow: inset 2px 2px #93A3B0, inset -2px -2px theme("colors.lead");
   }
   .slot {
-    @apply relative block aspect-square bg-lead;
-    box-shadow: inset 2px 2px theme("colors.night"), inset -1px -1px theme("colors.line");
+    @apply relative block aspect-square bg-[#4C5C6A];
+    box-shadow: inset 2px 2px theme("colors.lead"), inset -1px -1px #8597A5;
   }
   a.slot:hover,
   a.slot:focus-visible {
-    @apply z-10 bg-line;
+    @apply z-10 bg-[#7F919F];
   }
   .item {
     @apply absolute h-full w-full p-[12%];
