@@ -125,7 +125,11 @@ for (const wall of document.querySelectorAll('[data-wall]')) {
             el.classList.toggle('is-picked', el.dataset.block === name);
         }
     };
-    const pickFrom = event => pick(event.target.closest('[data-block]')?.dataset.block);
+    const pickFrom = event => {
+        const block = event.target.closest('[data-block]')?.dataset.block;
+        // The gaps between graves or rows keep the last pick, or everything would flash on the way across.
+        if (block || !event.target.closest('.wall-blocks, .graves, ul')) pick(block);
+    };
     wall.addEventListener('pointerover', pickFrom);
     wall.addEventListener('focusin', pickFrom);
     wall.addEventListener('pointerleave', () => pick());
