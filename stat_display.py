@@ -152,6 +152,20 @@ def ordinal(n):
     return f'{n}{suffix}'
 
 
+def ago(seconds):
+    """Loose on purpose: stats only reach the site every 15 minutes."""
+    hours = seconds / 3600
+    if hours < 1:
+        return 'in the last hour'
+    if hours < 24:
+        count, unit = int(hours), 'hour'
+    elif hours < 24 * 14:
+        count, unit = int(hours / 24), 'day'
+    else:
+        count, unit = int(hours / (24 * 7)), 'week'
+    return f"{count} {unit}{'' if count == 1 else 's'} ago"
+
+
 # --- Reading player data ---
 
 def player_stats(player):
@@ -191,6 +205,31 @@ def completed_advancements(player, advancements):
 
 def with_ids(advancements):
     return [{**a, 'id': f"minecraft:{a['orig']}"} for a in advancements]
+
+
+# --- Who's online ---
+
+RECENT_LIMIT = 4
+RECENT_SECONDS = 60 * 60 * 24 * 60
+
+
+def presence(players, online, last_seen, now):
+    """Who is playing, and who was on most recently for when nobody is.
+
+    There is nearly always someone to show after a quiet spell, so the page never has
+    to say that nobody is on. After two months without anyone, it's left out.
+    """
+    by_id = {p['id']: p['display_name'] for p in players}
+    playing = [{'id': p['uuid'] if p['uuid'] in by_id else None, 'name': by_id.get(p['uuid'], p['name'])}
+               for p in online]
+    playing.sort(key=lambda p: p['name'].lower())
+    recent = [(now - seen, player_id) for player_id, seen in last_seen.items()
+              if player_id in by_id and now - seen < RECENT_SECONDS]
+    return {
+        'playing': playing,
+        'recent': [{'id': player_id, 'name': by_id[player_id], 'ago': ago(max(age, 0))}
+                   for age, player_id in sorted(recent)[:RECENT_LIMIT]],
+    }
 
 
 # --- Standings ---

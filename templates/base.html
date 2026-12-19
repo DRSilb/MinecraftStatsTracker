@@ -11,6 +11,11 @@
     <meta property="og:type" content="website">
     <meta property="og:title" content="{{ self.full_title() }}">
     <meta property="og:description" content="{{ description }}">
+    <meta property="og:image" content="{{ site_url }}{{ assets['preview.jpg'] }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="A giant black hole built in the End on the BHS Minecraft server">
+    <meta name="twitter:card" content="summary_large_image">
     <meta property="og:url" content="{{ site_url }}{{ request.path }}">
     <meta name="theme-color" content="#141A21">
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">

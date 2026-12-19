@@ -105,6 +105,14 @@ document.addEventListener('submit', event => {
     swap(formUrl(event.target));
 });
 
+// The page arrives showing who was on recently. This adds whoever is on right now.
+for (const strip of document.querySelectorAll('[data-presence]')) {
+    fetch(strip.dataset.presence)
+        .then(response => response.ok ? response.text() : Promise.reject())
+        .then(html => { strip.innerHTML = html; })
+        .catch(() => {});
+}
+
 for (const wall of document.querySelectorAll('[data-wall]')) {
     const pick = name => {
         wall.classList.toggle('is-picking', Boolean(name));

@@ -261,6 +261,35 @@ def load_all_data():
 # --- Pages ---
 SITE_URL = 'https://minecraftstatstracker.com'
 MAP_URL = 'https://map.minecraftstatstracker.com/'
+# One world's file lists everyone online; players in other worlds are marked "foreign".
+ONLINE_URL = MAP_URL + 'maps/world/live/players.json'
+ONLINE_CACHE_SECONDS = 20
+online_cache = {'until': 0, 'players': []}
+
+def online_players():
+    """Who BlueMap says is on the server. Empty if the map can't be reached."""
+    if time.monotonic() >= online_cache['until']:
+        found = []
+        try:
+            response = requests.get(ONLINE_URL, timeout=3)
+            response.raise_for_status()
+            found = [{'uuid': str(p['uuid']), 'name': str(p['name'])} for p in response.json()['players']]
+        except (requests.exceptions.RequestException, ValueError, KeyError, TypeError) as e:
+            logging.warning(f"Could not read who is online from the map: {e}")
+        online_cache.update(until=time.monotonic() + ONLINE_CACHE_SECONDS, players=found)
+    return online_cache['players']
+
+def last_seen():
+    """{player ID: time}. The game saves a player's stats as they play and when they leave,
+    and the sync keeps those file times."""
+    seen = {}
+    for player_id in PLAYER_FILES_DATA:
+        try:
+            seen[player_id] = os.path.getmtime(os.path.join(DATA_DIR, 'stats', f'{player_id}.json'))
+        except OSError:
+            pass
+    return seen
+
 
 def versioned(filename):
     """A static file's URL with its content hash, so caches never pair a new page with old CSS."""
@@ -269,7 +298,7 @@ def versioned(filename):
     return f'/static/{filename}?v={digest}'
 
 # Worked out once per worker; the reload after each sync picks up changed files.
-ASSETS = {name: versioned(name) for name in ('css/output.css', 'js/site.js')}
+ASSETS = {name: versioned(name) for name in ('css/output.css', 'js/site.js', 'preview.jpg')}
 
 def last_synced():
     """The UTC timestamp update_and_restart.sh writes after each sync, if there is one."""
@@ -303,8 +332,16 @@ def index():
         'standings.html', rows=rows, sort=sort, ascending=ascending,
         totals=display.server_totals(rows), records=display.records(players),
         random_stat=display.random_stat(players),
+        presence=display.presence(players, [], last_seen(), time.time()),
         advancement_count=len(ALL_ADVANCEMENTS_DATA),
     )
+
+@app.route('/online')
+def online():
+    """The who's-online strip. The standings fetch it after loading, so a slow map never holds them up."""
+    players = list(PLAYER_FILES_DATA.values())
+    return render_template(
+        '_presence.html', presence=display.presence(players, online_players(), last_seen(), time.time()))
 
 @app.route('/player/<player_id>')
 def player_page(player_id):
@@ -362,6 +399,11 @@ def sitemap():
 @app.route('/robots.txt')
 def robots():
     return Response(f'User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}/sitemap.xml\n', mimetype='text/plain')
+
+@app.route('/google40cbaead9832d826.html')
+def google_verification():
+    """Proves to Google Search Console who owns the site. It checks again now and then, so keep it."""
+    return 'google-site-verification: google40cbaead9832d826.html'
 
 @app.errorhandler(404)
 def not_found(error):

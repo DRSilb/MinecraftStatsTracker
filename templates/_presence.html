@@ -1,0 +1,18 @@
+{% from '_macros.html' import face, player_link with context %}
+{# One line whichever it is, so swapping one for the other doesn't move the table. #}
+{% if presence.playing or presence.recent %}
+<div class="presence mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-rule py-3">
+    {% if presence.playing %}
+    <h2 class="text-base text-redstone">Playing now</h2>
+    {% for player in presence.playing %}
+    <span class="flex items-center gap-2 font-semibold">{{ face(player.id) }}{% if player.id %}{{ player_link(player.id, player.name) }}{% else %}{{ player.name }}{% endif %}</span>
+    {% endfor %}
+    <a class="link hidden text-sm text-muted sm:inline" href="{{ url_for('map_page') }}">Find them on the map</a>
+    {% else %}
+    <h2 class="text-base">Last on</h2>
+    {% for player in presence.recent %}
+    <span class="{{ ['flex', 'hidden sm:flex', 'hidden lg:flex', 'hidden xl:flex'][loop.index0] }} items-center gap-2">{{ face(player.id) }}{{ player_link(player.id, player.name) }} <span class="text-sm text-muted">{{ player.ago }}</span></span>
+    {% endfor %}
+    {% endif %}
+</div>
+{% endif %}

@@ -26,6 +26,8 @@
 {% endif %}
 </div>
 
+<div data-presence="{{ url_for('online') }}">{% include '_presence.html' %}</div>
+
 <section id="standings" data-region class="mt-8">
     <form class="mb-4 max-w-sm lg:hidden" method="get" action="{{ url_for('index') }}">
         <label for="sort" class="mb-1 block text-sm font-semibold">Rank players by</label>
