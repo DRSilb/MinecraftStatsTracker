@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import json
 import os
 import re
@@ -258,6 +259,15 @@ def load_all_data():
 
 
 # --- Pages ---
+def versioned(filename):
+    """A static file's URL with its content hash, so caches never pair a new page with old CSS."""
+    with open(os.path.join(app.static_folder, filename), 'rb') as f:
+        digest = hashlib.sha256(f.read()).hexdigest()[:10]
+    return f'/static/{filename}?v={digest}'
+
+# Worked out once per worker; the reload after each sync picks up changed files.
+ASSETS = {name: versioned(name) for name in ('css/output.css', 'js/site.js')}
+
 def last_synced():
     """The UTC timestamp update_and_restart.sh writes after each sync, if there is one."""
     try:
@@ -270,6 +280,7 @@ def last_synced():
 def template_helpers():
     return {
         'display': display,
+        'assets': ASSETS,
         'synced': last_synced(),
         'skins': {p['id']: p['skin'] for p in PLAYER_FILES_DATA.values()},
         'all_players': sorted(PLAYER_FILES_DATA.values(), key=lambda p: p['display_name'].lower()),
