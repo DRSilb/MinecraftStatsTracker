@@ -106,7 +106,7 @@
     @apply text-moon;
   }
   /* Narrow screens show the sorted column only; the select above the table switches it. */
-  @media not all and (min-width: 900px) {
+  @media not all and (min-width: 1024px) {
     .standings .col:not(.is-sorted) {
       display: none;
     }

@@ -15,12 +15,12 @@
     </div>
 </div>
 
-<dl class="mt-8 grid grid-cols-2 border-t-2 border-line sm:grid-cols-3 lg:grid-cols-6">
+<dl class="mt-8 grid grid-cols-2 border-t-2 border-line sm:grid-cols-4 lg:grid-cols-7">
     {% for figure in sheet.figures %}
     <div class="border-b border-rule py-3 pr-4">
         <dt class="text-sm font-semibold">{{ figure.label }}</dt>
         <dd>
-            <span class="condensed block text-4xl font-bold">{{ figure.text }}</span>
+            <span class="condensed block text-4xl font-bold lg:text-3xl">{{ figure.text }}</span>
             <a class="link text-sm {{ 'font-semibold text-redstone' if figure.rank == '1st' else 'text-muted' }}" href="{{ url_for('index', sort=figure.key) }}">
                 {%- if figure.rank %}{{ figure.rank }} of {{ player_count }}{% else %}Unranked{% endif -%}
             </a>

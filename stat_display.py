@@ -4,6 +4,8 @@ Nothing here loads or changes stats. It only reads the player dicts built by
 minecraft_stats_analyzer.process_player_files_from_dirs().
 """
 
+import random
+
 # --- Category and stat names ---
 
 # Order here is the order of the category links on the stats page.
@@ -56,6 +58,20 @@ GENERAL_LABELS = {
     'minecraft:enchant_item': 'Items enchanted',
     'minecraft:traded_with_villager': 'Villager trades',
     'minecraft:talked_to_villager': 'Villagers talked to',
+    'minecraft:animals_bred': 'Animals bred',
+    'minecraft:bell_ring': 'Bells rung',
+    'minecraft:clean_armor': 'Armor pieces washed',
+    'minecraft:clean_shulker_box': 'Shulker boxes washed',
+    'minecraft:fill_cauldron': 'Cauldrons filled',
+    'minecraft:play_noteblock': 'Note blocks played',
+    'minecraft:play_record': 'Music discs played',
+    'minecraft:pot_flower': 'Flowers potted',
+    'minecraft:tune_noteblock': 'Note blocks tuned',
+    'minecraft:open_chest': 'Chests opened',
+    'minecraft:open_barrel': 'Barrels opened',
+    'minecraft:open_enderchest': 'Ender chests opened',
+    'minecraft:open_shulker_box': 'Shulker boxes opened',
+    'minecraft:interact_with_brewingstand': 'Brewing stand uses',
 }
 
 TICK_STATS = {
@@ -87,7 +103,9 @@ def stat_label(category, stat):
         known = TRAVEL.get(stat) or GENERAL_LABELS.get(stat)
         if known:
             return known
-        stat = stat.removesuffix('_one_cm')
+        stat = short_key(stat).removesuffix('_one_cm')
+        if stat.startswith('interact_with_'):
+            stat = stat.removeprefix('interact_with_') + '_uses'
     return short_key(stat).replace('_', ' ').capitalize()
 
 
@@ -177,6 +195,7 @@ def with_ids(advancements):
 COLUMNS = [
     ('hours', 'Hours', lambda v: f'{v / TICKS_PER_HOUR:,.1f}'),
     ('mined', 'Blocks mined', number),
+    ('crafted', 'Items crafted', number),
     ('kills', 'Mob kills', number),
     ('deaths', 'Deaths', number),
     ('distance', 'Distance (km)', lambda v: f'{v / 100000:,.1f}'),
@@ -201,6 +220,7 @@ def standings(players, advancements, sort='hours', ascending=False):
             'values': {
                 'hours': totals['play_time'],
                 'mined': totals['mined'],
+                'crafted': totals['crafted'],
                 'kills': totals['mob_kills'],
                 'deaths': totals['deaths'],
                 'distance': totals['distance'],
@@ -226,6 +246,7 @@ def server_totals(rows):
         for key, label, divisor in [
             ('hours', 'hours played', TICKS_PER_HOUR),
             ('mined', 'blocks mined', 1),
+            ('crafted', 'items crafted', 1),
             ('kills', 'mobs killed', 1),
             ('deaths', 'deaths', 1),
             ('distance', 'km travelled', 100000),
@@ -246,7 +267,7 @@ RECORDS = [
     ('Most ender dragons killed', 'killed', 'ender_dragon'),
     ('Most deepslate diamond ore mined', 'mined', 'deepslate_diamond_ore'),
     ('Most villager trades', 'custom', 'traded_with_villager'),
-    ('Most animals bred', 'custom', 'animals_bred'),
+    ('Most bats killed', 'killed', 'bat'),
     ('Most fish caught', 'custom', 'fish_caught'),
     ('Most jumps', 'custom', 'jump'),
     ('Most cake slices eaten', 'custom', 'eat_cake_slice'),
@@ -286,6 +307,59 @@ def records(players):
                 'holders': holders, 'text': holders[0]['text'],
             })
     return found
+
+
+# How a stat reads on its own, away from its category heading.
+STANDALONE = {
+    'minecraft:mined': '{} mined',
+    'minecraft:killed': '{} kills',
+    'minecraft:killed_by': 'Deaths by {}',
+    'minecraft:crafted': '{} crafted',
+    'minecraft:used': '{} used',
+    'minecraft:picked_up': '{} picked up',
+}
+
+
+def random_stat(players):
+    """One player's number for one stat, different on each call.
+
+    Picks the player first so everyone turns up equally often, then favours
+    general stats, where the odd ones live. Other categories stick to the
+    player's own top stats, so it never lands on a single block mined.
+    """
+    players = [p for p in players if player_stats(p).get('minecraft:custom')]
+    if not players:
+        return None
+    player = random.choice(players)
+    stats = player_stats(player)
+    options = [c for c in STANDALONE if any(v > 0 for v in stats.get(c, {}).values())]
+    category = random.choice(['minecraft:custom'] * max(len(options), 1) + options)
+    if category == 'minecraft:custom':
+        # Anything in the standings table is already on the same page.
+        shown = {'minecraft:play_time', 'minecraft:mob_kills', 'minecraft:deaths',
+                 'minecraft:total_world_time', 'minecraft:leave_game'}
+        entries = top_stats(player, category, limit=None, only=lambda k: k not in shown)
+    else:
+        entries = top_stats(player, category, limit=12)
+    # Tiny distances and damage round down to nothing.
+    entries = [e for e in entries if not e['text'].startswith('0 ')]
+    if not entries:
+        return None
+
+    entry = random.choice(entries)
+    label = entry['label']
+    if category == 'minecraft:killed_by':
+        label = label.lower()
+        label = 'other players' if label == 'player' else label
+    board = ranking(players, category, entry['stat'])
+    row = next(r for r in board['rows'] if r['id'] == player['id'])
+    return {
+        'id': player['id'], 'name': player['display_name'],
+        'category': category, 'stat': entry['stat'],
+        'label': STANDALONE.get(category, '{}').format(label),
+        'text': entry['text'], 'rank': ordinal(row['rank']),
+        'alone': len(board['rows']) == 1,
+    }
 
 
 def stat_index(players):
