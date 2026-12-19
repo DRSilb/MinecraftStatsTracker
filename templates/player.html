@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from '_macros.html' import stat_url, face, block, mob, rank_color with context %}
+{% from '_macros.html' import stat_url, face, block, mob, item, rank_color with context %}
 {% from '_chart.html' import plot, numbers with context %}
 {% block title %}{{ sheet.name }}{% endblock %}
 
@@ -62,6 +62,86 @@
 </section>
 {% endif %}
 
+{% if sheet.chest %}
+<div class="mt-12 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-12 lg:grid-cols-2">
+    <section data-chest>
+        <h2>{{ sheet.name }}'s crafting chest</h2>
+        <p class="mt-1 flex justify-between gap-4 text-sm text-muted" data-chest-text>
+            {%- if sheet.chest.kinds > sheet.chest['items']|length -%}
+            The {{ sheet.chest['items']|length }} most crafted of {{ sheet.chest.kinds }} different items.
+            {%- elif sheet.chest.kinds -%}
+            Everything crafted so far, most first.
+            {%- else -%}
+            Nothing crafted yet.
+            {%- endif -%}
+        </p>
+        <svg class="absolute h-0 w-0" aria-hidden="true">
+            {% for tint in sheet.chest.tints %}
+            <filter id="tint-{{ tint[1:] }}" color-interpolation-filters="sRGB"><feFlood flood-color="{{ tint }}"/><feBlend in2="SourceGraphic" mode="multiply"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+            {% endfor %}
+        </svg>
+        <ul class="chest mt-4">
+            {% for slot in sheet.chest['items'] %}
+            <li><a class="slot" href="{{ stat_url('minecraft:crafted', slot.item) }}" data-label="{{ slot.label }}" data-text="{{ slot.text }}" aria-label="{{ slot.label }}, {{ slot.text }} crafted">
+                {%- if slot.icon %}{{ item(slot.icon) }}{% else %}<span class="slot-name">{{ slot.label }}</span>{% endif -%}
+                <span class="slot-count">{{ slot.count }}</span></a></li>
+            {% endfor %}
+            {% for _ in range(sheet.chest.empty) %}<li class="slot" aria-hidden="true"></li>{% endfor %}
+        </ul>
+    </section>
+
+    <section data-wall>
+        <h2>{{ sheet.name }}'s graveyard</h2>
+        <p class="mt-1 text-sm text-muted">
+            {%- if not sheet.graveyard.deaths -%}
+            No deaths, so no graves yet.
+            {%- elif sheet.graveyard.each > 1 -%}
+            {{ display.number(sheet.graveyard.deaths) }} deaths. Each stone is about {{ sheet.graveyard.each }}, with the face of whatever did it.
+            {%- elif sheet.graveyard.deaths == 1 -%}
+            One death so far.
+            {%- else -%}
+            A stone for each of {{ sheet.graveyard.deaths }} deaths, with the face of whatever did it.
+            {%- endif -%}
+        </p>
+        <svg class="absolute h-0 w-0" aria-hidden="true">
+            {% for group in sheet.graveyard.groups %}
+            <symbol id="grave-{{ loop.index }}" viewBox="0 0 16 18">
+                <path fill="#5B6A77" d="M4 1h8v1h1v1h1v14H2V3h1V2h1z"/>
+                <path fill="#7C8C99" d="M4 1h8v1H4zM3 2h1v1H3zM2 3h1v14H2z"/>
+                <path fill="#3F4C57" d="M12 2h1v1h-1zM13 3h1v14h-1z"/>
+                {% if group.killer and display.mob_face('minecraft:killed_by', group.killer) -%}
+                {{ mob('minecraft:killed_by', group.killer, ' x="4" y="5" width="8" height="8"') }}
+                {%- else -%}
+                <path fill="#3F4C57" d="M5 6h6v1H5zM5 8h6v1H5zM5 10h4v1H5z"/>
+                {%- endif %}
+                <path fill="#4F7A4A" d="M1 16h1v-1h1v2H1zM7 16h1v1H7zM13 15h1v1h1v1h-2z"/>
+            </symbol>
+            {% endfor %}
+        </svg>
+        <div class="graves mt-4" aria-hidden="true">
+            {% for group in sheet.graveyard.groups %}{% set n = loop.index %}{% for _ in range(group.stones) -%}
+            <svg data-block="{{ group.killer or 'accident' }}"><title>{{ group.label }}</title><use href="#grave-{{ n }}"/></svg>
+            {%- endfor %}{% endfor %}
+        </div>
+        {% if sheet.graveyard.groups %}
+        <ul class="mt-4 gap-x-10 border-t-2 border-line sm:columns-2">
+            {% for group in sheet.graveyard.groups %}
+            <li class="flex items-center gap-3 border-b border-rule py-1.5 [break-inside:avoid]" data-block="{{ group.killer or 'accident' }}">
+                {% if group.killer %}
+                {{ mob('minecraft:killed_by', group.killer) }}
+                <a class="min-w-0 hover:text-redstone" href="{{ stat_url('minecraft:killed_by', group.killer) }}">{{ group.label }}</a>
+                {% else %}
+                <span class="text-muted">{{ group.label }}</span>
+                {% endif %}
+                <span class="condensed ml-auto text-lg leading-tight">{{ display.number(group.count) }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+    </section>
+</div>
+{% endif %}
+
 {% if charts %}
 <details class="group mt-12 border-y border-rule">
     <summary class="flex cursor-pointer items-baseline gap-4 py-2.5 hover:bg-shade">
@@ -82,7 +162,7 @@
 {% endif %}
 
 {% if sheet.sections %}
-<div class="mt-12 grid gap-x-12 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
+<div class="mt-12 grid gap-x-10 gap-y-12 md:grid-cols-2 lg:grid-cols-4">
     {% for section in sheet.sections %}
     <section>
         <h2>{{ section.title }}</h2>

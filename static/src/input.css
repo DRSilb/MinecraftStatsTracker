@@ -157,6 +157,10 @@
     width: var(--mob, 24px);
     height: var(--mob, 24px);
   }
+  symbol .mob {
+    width: 8px;
+    height: 8px;
+  }
   .mob image {
     image-rendering: pixelated;
   }
@@ -195,11 +199,59 @@
     }
   }
   /* Pointing at a block, in the wall or the list, picks out every one like it. */
-  [data-wall].is-picking .wall-blocks [data-block]:not(.is-picked) {
+  [data-wall].is-picking .wall-blocks [data-block]:not(.is-picked),
+  [data-wall].is-picking .graves [data-block]:not(.is-picked) {
     opacity: 0.2;
   }
   li[data-block].is-picked {
     @apply bg-shade;
+  }
+
+  /* An open chest, with the game's raised edges and sunken slots in the night palette. */
+  .chest {
+    @apply grid bg-[#465562] p-2 sm:p-3;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    box-shadow: inset 2px 2px theme("colors.line"), inset -2px -2px theme("colors.night");
+  }
+  .slot {
+    @apply relative block aspect-square bg-lead;
+    box-shadow: inset 2px 2px theme("colors.night"), inset -1px -1px theme("colors.line");
+  }
+  a.slot:hover,
+  a.slot:focus-visible {
+    @apply z-10 bg-line;
+  }
+  .item {
+    @apply absolute h-full w-full p-[12%];
+  }
+  .item image {
+    image-rendering: pixelated;
+  }
+  .slot-count {
+    @apply condensed absolute bottom-0 right-0.5 text-[11px] font-bold leading-tight sm:right-1 sm:text-sm sm:leading-tight;
+    text-shadow: 1px 1px theme("colors.night"), 0 0 3px theme("colors.night"), 0 0 3px theme("colors.night");
+  }
+  /* Only for items newer than item_icons.json. */
+  .slot-name {
+    @apply condensed absolute inset-1 overflow-hidden text-[10px] leading-tight text-muted;
+  }
+
+  /* Headstones are 16 pixels wide, so 32px and 48px keep the faces square. The grass runs the full width. */
+  .graves {
+    --stone: 32px;
+    @apply grid justify-around bg-shade px-1;
+    grid-auto-rows: calc(var(--stone) * 1.125);
+    grid-template-columns: repeat(auto-fill, var(--stone));
+    min-height: calc(var(--stone) * 1.125);
+    background-image: repeating-linear-gradient(#0000 0 calc(var(--stone) * 1.0625), #35553a 0 calc(var(--stone) * 1.125));
+  }
+  .graves svg {
+    @apply h-full w-full;
+  }
+  @media (min-width: 640px) {
+    .graves {
+      --stone: 48px;
+    }
   }
 
   /* Ranked lists: one colour, and every bar is labelled with its value. */

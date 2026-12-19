@@ -132,6 +132,18 @@ for (const wall of document.querySelectorAll('[data-wall]')) {
     wall.addEventListener('focusout', () => pick());
 }
 
+// The line above the chest names whatever is being pointed at.
+for (const chest of document.querySelectorAll('[data-chest]')) {
+    const line = chest.querySelector('[data-chest-text]');
+    const usual = line.textContent;
+    const show = event => {
+        const slot = event.target.closest('a.slot');
+        line.textContent = slot ? `${slot.dataset.label}: ${slot.dataset.text} crafted` : usual;
+    };
+    for (const type of ['pointerover', 'focusin']) chest.addEventListener(type, show);
+    for (const type of ['pointerleave', 'focusout']) chest.addEventListener(type, () => { line.textContent = usual; });
+}
+
 // Pointing at a chart shows everyone's number on the nearest date.
 function hideTip() {
     for (const el of document.querySelectorAll('.plot-rule, .plot-tip')) el.remove();

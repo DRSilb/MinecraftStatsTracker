@@ -21,10 +21,10 @@
 {%- endmacro %}
 
 {# A mob's face, or nothing for stats that aren't about mobs. Its name is always next to it. #}
-{% macro mob(category, stat) -%}
+{% macro mob(category, stat, place='') -%}
 {% set face = display.mob_face(category, stat) %}
 {%- if face -%}
-<svg class="mob" viewBox="0 0 {{ face.width }} {{ face.height }}" aria-hidden="true">
+<svg class="mob"{{ place|safe }} viewBox="0 0 {{ face.width }} {{ face.height }}" aria-hidden="true">
     {%- for p in face.pieces -%}
     <svg x="{{ p.left }}" y="{{ p.top }}" width="{{ p.w }}" height="{{ p.h }}" viewBox="{{ p.x }} {{ p.y }} {{ p.w }} {{ p.h }}"><image href="{{ p.texture }}" width="{{ face.texture_width }}" height="{{ face.texture_height }}"/></svg>
     {%- endfor -%}
@@ -35,4 +35,19 @@
 {# One block texture. Some are grey in the game's files and need their biome colour added. #}
 {% macro block(tile) -%}
 <span class="block-face{% if tile.tint %} is-tinted{% endif %}"{% if tile.texture %} style="--texture: url({{ tile.texture }}){% if tile.tint %}; --tint: {{ tile.tint }}{% endif %}"{% endif %}></span>
+{%- endmacro %}
+
+{# An item as it looks in an inventory. Blocks are drawn one face at a time from their 3D model. #}
+{% macro item(icon) -%}
+<svg class="item" viewBox="{{ '0 0 16 16' if icon.flat else '-8 -8 16 16' }}" aria-hidden="true">
+    {%- for p in icon.pieces -%}
+    {%- set image -%}
+    <image href="{{ p.texture }}" width="16" height="{{ p.height }}"{% if p.tint %} filter="url(#tint-{{ p.tint[1:] }})"{% endif %}/>
+    {%- endset -%}
+    {%- if icon.flat -%}{{ image }}{%- else -%}
+    {%- set x, y, w, h = p.part -%}
+    <g transform="matrix({{ p.matrix|join(' ') }})"><svg x="{{ x }}" y="{{ y }}" width="{{ w }}" height="{{ h }}" viewBox="{{ x }} {{ y }} {{ w }} {{ h }}">{{ image }}{% if p.shade %}<rect x="{{ x }}" y="{{ y }}" width="{{ w }}" height="{{ h }}" opacity="{{ p.shade }}"/>{% endif %}</svg></g>
+    {%- endif -%}
+    {%- endfor -%}
+</svg>
 {%- endmacro %}

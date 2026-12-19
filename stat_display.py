@@ -450,6 +450,27 @@ def stat_list(index, category, query=''):
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'block_textures.json'), encoding='utf-8') as f:
     BLOCK_TEXTURES = json.load(f)
 
+# Built by tools/update_item_icons.py.
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'item_icons.json'), encoding='utf-8') as f:
+    ITEM_ICONS = json.load(f)
+
+
+def item_icon(item):
+    """The pieces that draw an item as it looks in an inventory, for the item macro."""
+    icon = ITEM_ICONS['items'].get(short_key(item))
+    if not icon:
+        return None
+
+    def piece(layer, **extra):
+        texture, tint = (layer, None) if isinstance(layer, str) else layer
+        return {'texture': f"{ITEM_ICONS['textures']}{texture}.png", 'tint': tint,
+                'height': 16 * ITEM_ICONS['frames'].get(texture, 1), **extra}
+
+    if isinstance(icon, list):
+        return {'flat': True, 'pieces': [piece(layer) for layer in icon]}
+    return {'flat': False, 'pieces': [
+        piece(icon['textures'][slot], part=part, matrix=matrix, shade=shade)
+        for slot, part, matrix, shade in ITEM_ICONS['shapes'][icon['shape']]]}
 
 
 def mob_face(category, stat):
@@ -527,6 +548,61 @@ def block_wall(player):
     return {'tiles': tiles, 'groups': groups, 'total': number(total)}
 
 
+# --- Chest ---
+
+CHEST_ROW = 9
+SMALL_CHEST, LARGE_CHEST = 3 * CHEST_ROW, 6 * CHEST_ROW
+
+
+def stack_count(n):
+    """Short enough for the corner of a slot: 845, 9.8k, 225k, 1.2M."""
+    for size, unit in ((1_000_000, 'M'), (1000, 'k')):
+        if n >= size:
+            # Rounded down, so nobody is shown more than they have.
+            return f'{n // size}{unit}' if n >= 10 * size else f'{n * 10 // size / 10:g}{unit}'
+    return str(n)
+
+
+def chest(player):
+    """What a player has crafted most, filling a chest. It's a large chest if a small one is too small."""
+    crafted = player_stats(player).get('minecraft:crafted', {})
+    crafted = sorted(((i, n) for i, n in crafted.items() if n > 0), key=lambda item: (-item[1], item[0]))
+    size = LARGE_CHEST if len(crafted) > SMALL_CHEST else SMALL_CHEST
+    items = [{
+        'item': item, 'label': stat_label('minecraft:crafted', item),
+        'icon': item_icon(item), 'text': number(n), 'count': stack_count(n),
+    } for item, n in crafted[:size]]
+    return {
+        'items': items, 'kinds': len(crafted), 'empty': size - len(items),
+        'tints': sorted({p['tint'] for i in items if i['icon'] for p in i['icon']['pieces'] if p['tint']}),
+    }
+
+
+# --- Graveyard ---
+
+MOST_GRAVES = 200
+
+
+def graveyard(player):
+    """A headstone for each death, grouped by killer. Past MOST_GRAVES, each stone stands for several."""
+    stats = player_stats(player)
+    killers = sorted(((k, n) for k, n in stats.get('minecraft:killed_by', {}).items() if n > 0),
+                     key=lambda item: (-item[1], item[0]))
+    killed = sum(n for _, n in killers)
+    deaths = max(stats.get('minecraft:custom', {}).get('minecraft:deaths', 0), killed)
+    groups = [{
+        'killer': killer, 'count': n,
+        'label': 'Other players' if killer == 'minecraft:player' else stat_label('minecraft:killed_by', killer),
+    } for killer, n in killers]
+    # The game only names the killer when something did the killing.
+    if deaths > killed:
+        groups.append({'killer': None, 'count': deaths - killed, 'label': 'Falls, lava and other accidents'})
+    each = -(-deaths // MOST_GRAVES) or 1
+    for group in groups:
+        group['stones'] = max(1, round(group['count'] / each))
+    return {'deaths': deaths, 'each': each, 'groups': groups}
+
+
 # --- Player sheet ---
 
 def top_stats(player, category, limit=8, only=None):
@@ -548,9 +624,8 @@ def player_sheet(player, players, advancements):
 
     sections = [{'title': 'Distance travelled', 'category': custom,
                  'entries': top_stats(player, custom, only=lambda k: k.endswith('_one_cm'))}]
-    # Blocks mined get the wall instead of a list.
-    for category in ['minecraft:killed', 'minecraft:killed_by', 'minecraft:crafted',
-                     'minecraft:used', 'minecraft:picked_up']:
+    # Blocks mined, items crafted and deaths have the wall, the chest and the graveyard instead.
+    for category in ['minecraft:killed', 'minecraft:used', 'minecraft:picked_up']:
         sections.append({'title': category_label(category), 'category': category,
                          'entries': top_stats(player, category)})
 
@@ -579,6 +654,8 @@ def player_sheet(player, players, advancements):
             'rank': ordinal(row['rank'][key]) if row['rank'][key] else None,
         } for key, label, _ in COLUMNS],
         'wall': block_wall(player),
+        'chest': chest(player) if player_stats(player) else None,
+        'graveyard': graveyard(player) if player_stats(player) else None,
         'sections': [s for s in sections if s['entries']],
         'general': general,
         'progress': progress,
