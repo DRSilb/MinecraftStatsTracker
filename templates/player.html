@@ -1,10 +1,13 @@
 {% extends 'base.html' %}
-{% from '_macros.html' import stat_url with context %}
+{% from '_macros.html' import stat_url, face with context %}
 {% block title %}{{ sheet.name }}{% endblock %}
 
 {% block content %}
 <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-    <h1>{{ sheet.name }}</h1>
+    <div class="flex items-center gap-4 text-[40px] sm:gap-5 sm:text-[64px]">
+        {{ face(sheet.id) }}
+        <h1>{{ sheet.name }}</h1>
+    </div>
     <div class="w-full sm:w-64">
         <label for="switch-player" class="mb-1 block text-sm font-semibold">Switch player</label>
         <select id="switch-player" class="field" data-navigate autocomplete="off">

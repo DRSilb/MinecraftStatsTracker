@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from '_macros.html' import stat_url, player_link with context %}
+{% from '_macros.html' import stat_url, player_link, player_with_face with context %}
 {% block title %}Standings{% endblock %}
 
 {% block content %}
@@ -57,7 +57,7 @@
             {% for row in rows %}
             <tr{% if row.rank[sort] == 1 %} class="leader"{% endif %}>
                 <td class="condensed text-xl">{{ row.rank[sort] or '–' }}</td>
-                <th scope="row" class="text-left text-lg font-semibold [overflow-wrap:break-word]">{{ player_link(row.id, row.name) }}</th>
+                <th scope="row" class="text-left text-lg font-semibold [overflow-wrap:break-word]">{{ player_with_face(row.id, row.name) }}</th>
                 {% for key, label, _ in display.COLUMNS %}
                 <td class="col figure{% if key == sort %} is-sorted{% endif %}">{{ row.text[key] }}</td>
                 {% endfor %}

@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import re
@@ -104,11 +105,25 @@ def fetch_bedrock_gamertag(xuid):
     
     return None
 
-def fetch_java_username(uuid):
-    """Fetches a Java player's username from the Mojang API with proper headers."""
+def skin_url(profile):
+    """Finds the current skin image in a Mojang profile, or None."""
+    for prop in profile.get('properties', []):
+        if prop.get('name') == 'textures':
+            try:
+                textures = json.loads(base64.b64decode(prop['value']))['textures']
+                url = textures['SKIN']['url']
+            except (KeyError, TypeError, ValueError):
+                return None
+            # This ends up in a style attribute, so accept only the exact form Mojang uses.
+            if re.fullmatch(r'https?://textures\.minecraft\.net/texture/[0-9a-f]+', url):
+                return url.replace('http://', 'https://', 1)
+    return None
+
+def fetch_java_profile(uuid):
+    """Fetches a Java player's username and skin URL from the Mojang API."""
     clean_uuid = uuid.strip().rstrip('_')
     if not is_uuid(clean_uuid):
-        return uuid
+        return uuid, None
     
     formatted_uuid = clean_uuid.replace('-', '')
     api_url = f"https://sessionserver.mojang.com/session/minecraft/profile/{formatted_uuid}"
@@ -125,16 +140,18 @@ def fetch_java_username(uuid):
         response = requests.get(api_url, headers=headers, timeout=10)
         
         if response.status_code == 200 and response.text:
-            return response.json().get('name', clean_uuid)
+            profile = response.json()
+            return profile.get('name', clean_uuid), skin_url(profile)
         
         # If we get a 429 (Rate Limit), log it so you know why names are missing
         if response.status_code == 429:
             logging.warning(f"Mojang Rate Limit hit for {formatted_uuid}. Using UUID instead.")
             
-        return clean_uuid
+        return clean_uuid, None
     except Exception as e:
         logging.error(f"Error fetching username for {formatted_uuid}: {e}")
-        return clean_uuid
+        return clean_uuid, None
+
 def load_json_file(file_path):
     """Safely loads a JSON file."""
     if not os.path.exists(file_path) or os.path.getsize(file_path) == 0:
@@ -183,9 +200,10 @@ def process_player_files_from_dirs(stats_dir, advancements_dir):
 
             player_type = get_player_type(p_id)
             username = p_id # Default username is the ID itself
+            skin = None
 
             if player_type == 'java':
-                username = fetch_java_username(p_id)
+                username, skin = fetch_java_profile(p_id)
             elif player_type == 'bedrock':
                 xuid = convert_bedrock_uuid_to_xuid(p_id)
                 if xuid:
@@ -198,6 +216,7 @@ def process_player_files_from_dirs(stats_dir, advancements_dir):
                 "username": username,
                 "display_name": username,
                 "type": player_type,
+                "skin": skin,
                 "stats_data": data_dict.get("stats_data"),
                 "advancements_data": data_dict.get("advancements_data"),
                 "has_stats": data_dict.get("stats_data") is not None,
@@ -252,6 +271,7 @@ def template_helpers():
     return {
         'display': display,
         'synced': last_synced(),
+        'skins': {p['id']: p['skin'] for p in PLAYER_FILES_DATA.values()},
         'all_players': sorted(PLAYER_FILES_DATA.values(), key=lambda p: p['display_name'].lower()),
     }
 

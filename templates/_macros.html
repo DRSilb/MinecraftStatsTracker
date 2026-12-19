@@ -5,3 +5,12 @@
 {% macro player_link(id, name) -%}
 <a class="link" href="{{ url_for('player_page', player_id=id) }}">{{ name }}</a>
 {%- endmacro %}
+
+{# The name is always next to it, so the face itself stays out of the way of screen readers. #}
+{% macro face(id) -%}
+<span class="face" aria-hidden="true"{% if skins.get(id) %} style="--skin: url({{ skins[id] }})"{% endif %}></span>
+{%- endmacro %}
+
+{% macro player_with_face(id, name) -%}
+<span class="flex items-center gap-3">{{ face(id) }}{{ player_link(id, name) }}</span>
+{%- endmacro %}

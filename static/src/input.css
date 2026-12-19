@@ -112,6 +112,24 @@
     }
   }
 
+  /*
+    A player's face, cut from their 64px skin: the hat layer over the head.
+    Sized in em, so one em is the eight-pixel face. Multiples of 8px look crispest.
+  */
+  .face {
+    @apply inline-block flex-none bg-lead;
+    width: 1em;
+    height: 1em;
+    background-image: var(--skin, none), var(--skin, none);
+    background-position: -5em -1em, -1em -1em;
+    background-size: 8em auto;
+    image-rendering: pixelated;
+  }
+  td .face,
+  th .face {
+    font-size: 24px;
+  }
+
   /* Ranked lists: one colour, and every bar is labelled with its value. */
   .bar {
     @apply mt-1 block h-1.5 bg-bar;
