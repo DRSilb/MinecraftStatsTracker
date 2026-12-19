@@ -583,24 +583,57 @@ def chest(player):
 MOST_GRAVES = 200
 
 
-def graveyard(player):
-    """A headstone for each death, grouped by killer. Past MOST_GRAVES, each stone stands for several."""
+def graveyard(player, deaths):
+    """A headstone for each death, grouped by killer, with its story if the server's logs have it.
+
+    The stats say how many deaths there were and which mobs did it. The logs add the
+    dates, the messages and which player it was, but may not go back far enough to
+    have every death. Past MOST_GRAVES, each stone stands for several.
+    """
     stats = player_stats(player)
-    killers = sorted(((k, n) for k, n in stats.get('minecraft:killed_by', {}).items() if n > 0),
-                     key=lambda item: (-item[1], item[0]))
-    killed = sum(n for _, n in killers)
-    deaths = max(stats.get('minecraft:custom', {}).get('minecraft:deaths', 0), killed)
-    groups = [{
-        'killer': killer, 'count': n,
-        'label': 'Other players' if killer == 'minecraft:player' else stat_label('minecraft:killed_by', killer),
-    } for killer, n in killers]
+    counts = {k: n for k, n in stats.get('minecraft:killed_by', {}).items() if n > 0}
+    logged = [d for d in deaths if d['player'] == player['id']]
+    accidents = stats.get('minecraft:custom', {}).get('minecraft:deaths', 0) - sum(counts.values())
+
+    stories, renamed = {}, []
+    for death in logged:
+        kind, killer = death['killer'] or (None, None)
+        if kind == 'unknown':
+            renamed.append(death)
+        else:
+            stories.setdefault((kind, killer), []).append(death)
+    # A mob with a name tag is logged by that name. If the logs are short of just one mob, that's the one.
+    short = [k for k, n in counts.items() if k != 'minecraft:player' and n > len(stories.get(('mob', k), []))]
+    for death in renamed:
+        stories.setdefault(('mob', short[0]) if len(short) == 1 else (None, None), []).append(death)
+
+    groups = []
+
+    def add(key, label, count, found=(), player=None, mob=None):
+        if count > 0:
+            lines = [f"{d['date']}: {d['story']}" for d in found]
+            groups.append({'key': key, 'label': label, 'count': count, 'player': player, 'mob': mob,
+                           'stones': lines + [f'{label}, date unknown'] * (count - len(lines))})
+
+    players = {killer: found for (kind, killer), found in stories.items() if kind == 'player'}
+    for killer, found in players.items():
+        add(killer, found[0]['killer_name'], len(found), found, player=killer)
+    add('minecraft:player', 'Unknown player' if players else 'Other players',
+        counts.get('minecraft:player', 0) - sum(map(len, players.values())), mob='minecraft:player')
+    for mob in (counts.keys() | {k for kind, k in stories if kind == 'mob'}) - {'minecraft:player'}:
+        found = stories.get(('mob', mob), [])
+        add(mob, stat_label('minecraft:killed_by', mob), max(counts.get(mob, 0), len(found)), found, mob=mob)
+    groups.sort(key=lambda g: (-g['count'], g['label'].lower()))
     # The game only names the killer when something did the killing.
-    if deaths > killed:
-        groups.append({'killer': None, 'count': deaths - killed, 'label': 'Falls, lava and other accidents'})
-    each = -(-deaths // MOST_GRAVES) or 1
-    for group in groups:
-        group['stones'] = max(1, round(group['count'] / each))
-    return {'deaths': deaths, 'each': each, 'groups': groups}
+    found = stories.get((None, None), [])
+    add('accident', 'Falls, lava and other accidents', max(accidents, len(found)), found)
+
+    total = sum(g['count'] for g in groups)
+    each = -(-total // MOST_GRAVES) or 1
+    if each > 1:
+        for group in groups:
+            group['stones'] = [group['label']] * max(1, round(group['count'] / each))
+    return {'deaths': total, 'each': each, 'groups': groups, 'stories': bool(logged) and each == 1}
 
 
 # --- Player sheet ---
@@ -618,7 +651,7 @@ def top_stats(player, category, limit=8, only=None):
     } for stat, value in items[:limit]]
 
 
-def player_sheet(player, players, advancements):
+def player_sheet(player, players, advancements, deaths=()):
     row = next(r for r in standings(players, advancements) if r['id'] == player['id'])
     custom = 'minecraft:custom'
 
@@ -655,7 +688,7 @@ def player_sheet(player, players, advancements):
         } for key, label, _ in COLUMNS],
         'wall': block_wall(player),
         'chest': chest(player) if player_stats(player) else None,
-        'graveyard': graveyard(player) if player_stats(player) else None,
+        'graveyard': graveyard(player, deaths) if player_stats(player) else None,
         'sections': [s for s in sections if s['entries']],
         'general': general,
         'progress': progress,

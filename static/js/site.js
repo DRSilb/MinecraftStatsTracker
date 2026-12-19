@@ -119,6 +119,10 @@ for (const strip of document.querySelectorAll('[data-presence]')) {
 }
 
 for (const wall of document.querySelectorAll('[data-wall]')) {
+    // A grave also tells its story, in the line above.
+    const line = wall.querySelector('[data-wall-text]');
+    const usual = line?.textContent;
+    const tell = el => { if (line) line.textContent = el?.dataset.story ?? usual; };
     const pick = name => {
         wall.classList.toggle('is-picking', Boolean(name));
         for (const el of wall.querySelectorAll('[data-block]')) {
@@ -128,12 +132,15 @@ for (const wall of document.querySelectorAll('[data-wall]')) {
     const pickFrom = event => {
         const block = event.target.closest('[data-block]')?.dataset.block;
         // The gaps between graves or rows keep the last pick, or everything would flash on the way across.
-        if (block || !event.target.closest('.wall-blocks, .graves, ul')) pick(block);
+        if (!block && event.target.closest('.wall-blocks, .graves, ul')) return;
+        pick(block);
+        tell(event.target.closest('[data-story]'));
     };
+    const clear = () => { pick(); tell(); };
     wall.addEventListener('pointerover', pickFrom);
     wall.addEventListener('focusin', pickFrom);
-    wall.addEventListener('pointerleave', () => pick());
-    wall.addEventListener('focusout', () => pick());
+    wall.addEventListener('pointerleave', clear);
+    wall.addEventListener('focusout', clear);
 }
 
 // The line above the chest names whatever is being pointed at.

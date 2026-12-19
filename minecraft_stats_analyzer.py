@@ -10,6 +10,7 @@ from flask_cors import CORS
 import logging
 import time # Import the time module for adding delays
 
+import deaths
 import progress
 import stat_display as display
 
@@ -29,6 +30,8 @@ ALL_ADVANCEMENTS_FILE_PATH = os.path.join(DATA_DIR, 'all_advancements.json')
 OPENXBL_KEY_FILE_PATH = os.path.join(project_folder, 'openxbl_key.txt')
 # Dated copies of the stats, from tools/save_daily_stats.py.
 HISTORY_DIR = os.path.join(project_folder, 'history')
+# Death messages from the server's logs, from tools/save_deaths.py.
+DEATHS_FILE_PATH = os.path.join(HISTORY_DIR, 'deaths.json')
 LAST_UPDATE_FILE_PATH = os.path.join(project_folder, 'last_update.log')
 
 
@@ -239,10 +242,11 @@ def process_player_files_from_dirs(stats_dir, advancements_dir):
 PLAYER_FILES_DATA = {}
 ALL_ADVANCEMENTS_DATA = []
 HISTORY = {'dates': [], 'first': {}, 'changes': {}}
+DEATHS = []
 
 def load_all_data():
     """Loads all data from the server's predefined directories on startup."""
-    global PLAYER_FILES_DATA, ALL_ADVANCEMENTS_DATA, HISTORY
+    global PLAYER_FILES_DATA, ALL_ADVANCEMENTS_DATA, HISTORY, DEATHS
     logging.info("--- Starting Server Data Loading ---")
     
     stats_dir = os.path.join(DATA_DIR, 'stats')
@@ -262,6 +266,8 @@ def load_all_data():
     PLAYER_FILES_DATA = process_player_files_from_dirs(stats_dir, advancements_dir)
     HISTORY = progress.load(HISTORY_DIR, list(PLAYER_FILES_DATA.values()), datetime.date.today())
     logging.info(f"Loaded {len(HISTORY['dates'])} dates of history.")
+    DEATHS = deaths.load(DEATHS_FILE_PATH, list(PLAYER_FILES_DATA.values()))
+    logging.info(f"Loaded {len(DEATHS)} deaths.")
     logging.info(f"--- Server Data Loading Complete. {len(PLAYER_FILES_DATA)} unique players processed. ---")
 
 
@@ -355,7 +361,7 @@ def player_page(player_id):
     if player_id not in PLAYER_FILES_DATA:
         abort(404)
     sheet = display.player_sheet(
-        PLAYER_FILES_DATA[player_id], list(PLAYER_FILES_DATA.values()), ALL_ADVANCEMENTS_DATA)
+        PLAYER_FILES_DATA[player_id], list(PLAYER_FILES_DATA.values()), ALL_ADVANCEMENTS_DATA, DEATHS)
     charts = progress.player_charts(HISTORY, PLAYER_FILES_DATA[player_id])
     return render_template(
         'player.html', sheet=sheet, player_count=len(PLAYER_FILES_DATA),

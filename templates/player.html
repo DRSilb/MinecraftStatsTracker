@@ -95,15 +95,15 @@
 
     <section data-wall>
         <h2>{{ sheet.name }}'s graveyard</h2>
-        <p class="mt-1 text-sm text-muted">
+        <p class="mt-1 text-sm text-muted" data-wall-text>
             {%- if not sheet.graveyard.deaths -%}
             No deaths, so no graves yet.
             {%- elif sheet.graveyard.each > 1 -%}
-            {{ display.number(sheet.graveyard.deaths) }} deaths. Each stone is about {{ sheet.graveyard.each }}, with the face of whatever did it.
-            {%- elif sheet.graveyard.deaths == 1 -%}
-            One death so far.
+            Each stone is about {{ sheet.graveyard.each }} deaths, with the face of whoever did it.
+            {%- elif sheet.graveyard.stories -%}
+            A stone for each death. Point at one to see what happened.
             {%- else -%}
-            A stone for each of {{ sheet.graveyard.deaths }} deaths, with the face of whatever did it.
+            A stone for each death, with the face of whoever did it.
             {%- endif -%}
         </p>
         <svg class="absolute h-0 w-0" aria-hidden="true">
@@ -112,8 +112,12 @@
                 <path fill="#5B6A77" d="M4 1h8v1h1v1h1v14H2V3h1V2h1z"/>
                 <path fill="#7C8C99" d="M4 1h8v1H4zM3 2h1v1H3zM2 3h1v14H2z"/>
                 <path fill="#3F4C57" d="M12 2h1v1h-1zM13 3h1v14h-1z"/>
-                {% if group.killer and display.mob_face('minecraft:killed_by', group.killer) -%}
-                {{ mob('minecraft:killed_by', group.killer, ' x="4" y="5" width="8" height="8"') }}
+                {% if group.player and skins.get(group.player) -%}
+                {% for part in ('8 8 8 8', '40 8 8 8') -%}
+                <svg class="mob" x="4" y="5" width="8" height="8" viewBox="{{ part }}"><image href="{{ skins[group.player] }}" width="64" height="64" preserveAspectRatio="xMinYMin meet"/></svg>
+                {%- endfor %}
+                {%- elif group.player or (group.mob and display.mob_face('minecraft:killed_by', group.mob)) -%}
+                {{ mob('minecraft:killed_by', group.mob or 'minecraft:player', ' x="4" y="5" width="8" height="8"') }}
                 {%- else -%}
                 <path fill="#3F4C57" d="M5 6h6v1H5zM5 8h6v1H5zM5 10h4v1H5z"/>
                 {%- endif %}
@@ -122,17 +126,23 @@
             {% endfor %}
         </svg>
         <div class="graves mt-4" aria-hidden="true">
-            {% for group in sheet.graveyard.groups %}{% set n = loop.index %}{% for _ in range(group.stones) -%}
-            <svg data-block="{{ group.killer or 'accident' }}"><title>{{ group.label }}</title><use href="#grave-{{ n }}"/></svg>
+            {% for group in sheet.graveyard.groups %}{% set n = loop.index %}{% for story in group.stones -%}
+            <svg data-block="{{ group.key }}" data-story="{{ story }}"><use href="#grave-{{ n }}"/></svg>
             {%- endfor %}{% endfor %}
         </div>
         {% if sheet.graveyard.groups %}
         <ul class="mt-4 gap-x-10 border-t-2 border-line sm:columns-2">
             {% for group in sheet.graveyard.groups %}
-            <li class="flex items-center gap-3 border-b border-rule py-1.5 [break-inside:avoid]" data-block="{{ group.killer or 'accident' }}">
-                {% if group.killer %}
-                {{ mob('minecraft:killed_by', group.killer) }}
-                <a class="min-w-0 hover:text-redstone" href="{{ stat_url('minecraft:killed_by', group.killer) }}">{{ group.label }}</a>
+            <li class="flex items-center gap-3 border-b border-rule py-1.5 [break-inside:avoid]" data-block="{{ group.key }}">
+                {% if group.player in skins %}
+                <span class="flex text-[24px]">{{ face(group.player) }}</span>
+                <a class="min-w-0 hover:text-redstone [overflow-wrap:anywhere]" href="{{ url_for('player_page', player_id=group.player) }}">{{ group.label }}</a>
+                {% elif group.player %}
+                {{ mob('minecraft:killed_by', 'minecraft:player') }}
+                <span class="min-w-0 [overflow-wrap:anywhere]">{{ group.label }}</span>
+                {% elif group.mob %}
+                {{ mob('minecraft:killed_by', group.mob) }}
+                <a class="min-w-0 hover:text-redstone" href="{{ stat_url('minecraft:killed_by', group.mob) }}">{{ group.label }}</a>
                 {% else %}
                 <span class="text-muted">{{ group.label }}</span>
                 {% endif %}
