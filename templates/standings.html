@@ -60,7 +60,7 @@
 {% if records %}
 <section class="mt-14">
     <h2>Server records</h2>
-    <dl class="mt-3 gap-x-12 border-t-2 border-ink lg:columns-2">
+    <dl class="mt-3 gap-x-12 border-t-2 border-line lg:columns-2">
         {% for record in records %}
         <div class="flex items-baseline justify-between gap-4 border-b border-rule py-2.5 [break-inside:avoid]">
             <dt><a class="link" href="{{ stat_url(record.category, record.stat) }}">{{ record.title }}</a></dt>

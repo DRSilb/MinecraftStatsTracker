@@ -10,9 +10,9 @@
 <div class="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
     <section id="ranking" data-region>
         <h1>{{ ranking.label }}</h1>
-        <p class="mt-2 text-lg text-muted">{{ display.category_label(ranking.category) }}. Everyone combined: <strong class="font-semibold text-ink">{{ ranking.total }}</strong></p>
+        <p class="mt-2 text-lg text-muted">{{ display.category_label(ranking.category) }}. Everyone combined: <strong class="font-semibold text-moon">{{ ranking.total }}</strong></p>
 
-        <table class="mt-6 w-full border-t-2 border-ink">
+        <table class="mt-6 w-full border-t-2 border-line">
             <caption class="sr-only">Players ranked by {{ ranking.label }}</caption>
             <thead class="sr-only"><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Amount</th></tr></thead>
             <tbody>
@@ -49,7 +49,7 @@
                 {% endfor %}
             </nav>
             {% endif %}
-            <ul class="picker mt-4 max-h-[36rem] overflow-y-auto border-t-2 border-ink" data-keep-scroll="{{ query or ranking.category }}">
+            <ul class="picker mt-4 max-h-[36rem] overflow-y-auto border-t-2 border-line" data-keep-scroll="{{ query or ranking.category }}">
                 {% for entry in (entries[:200] if query else entries) %}
                 {% set current = entry.category == ranking.category and entry.stat == ranking.stat %}
                 <li><a data-swap data-key="{{ entry.category }}/{{ entry.stat }}" href="{{ stat_url(entry.category, entry.stat) }}{% if query %}?{{ {'q': query}|urlencode }}{% endif %}"{% if current %} aria-current="true"{% endif %}>

@@ -3,14 +3,17 @@
 @tailwind utilities;
 
 /*
-  Looks like a printed league table: ink on cool off-white, hairline rules,
+  Looks like a league table read at night: moonlit text on deep blue-grey, hairline rules,
   condensed figures, and redstone red only for links and the active sort.
   Archivo's width axis does the work that extra fonts would otherwise do.
 */
 
 @layer base {
+  html {
+    color-scheme: dark;
+  }
   body {
-    @apply bg-paper font-sans text-ink antialiased;
+    @apply bg-night font-sans text-moon antialiased;
     font-variant-numeric: tabular-nums;
   }
   h1 {
@@ -30,7 +33,7 @@
     @apply outline outline-2 outline-offset-2 outline-redstone;
   }
   ::selection {
-    @apply bg-redstone text-paper;
+    @apply bg-redstone text-night;
   }
 }
 
@@ -42,7 +45,7 @@
     font-stretch: 75%;
   }
   .link {
-    @apply underline decoration-rule decoration-2 underline-offset-4;
+    @apply underline decoration-line decoration-2 underline-offset-4;
   }
   .link:hover {
     @apply text-redstone decoration-redstone;
@@ -69,7 +72,7 @@
     @apply w-full border-collapse;
   }
   .standings thead th {
-    @apply border-b-2 border-ink align-bottom text-sm font-semibold;
+    @apply border-b-2 border-line align-bottom text-sm font-semibold;
   }
   .standings .head {
     @apply block px-2 py-2 sm:px-3;
@@ -93,23 +96,14 @@
     font-stretch: 75%;
   }
   .standings .figure.is-sorted {
-    @apply font-bold text-ink;
+    @apply font-bold text-moon;
   }
-  /* Whoever leads the current sort gets the inverted row. */
+  /* Whoever leads the current sort gets the lit row. */
   .standings tbody tr.leader {
-    @apply bg-ink text-paper;
+    @apply bg-lead text-moon;
   }
   .standings tr.leader .figure {
-    @apply text-rule;
-  }
-  .standings tr.leader .figure.is-sorted {
-    @apply text-paper;
-  }
-  .standings tr.leader .link {
-    @apply decoration-muted;
-  }
-  .standings tr.leader .link:hover {
-    @apply text-paper decoration-paper;
+    @apply text-moon;
   }
   /* Narrow screens show the sorted column only; the select above the table switches it. */
   @media not all and (min-width: 900px) {
@@ -120,13 +114,13 @@
 
   /* Ranked lists: one colour, and every bar is labelled with its value. */
   .bar {
-    @apply mt-1 block h-1.5 bg-ink;
+    @apply mt-1 block h-1.5 bg-bar;
     min-width: 2px;
     border-radius: 0 3px 3px 0;
   }
 
   .field {
-    @apply w-full rounded-none border-2 border-ink bg-paper px-3 py-2 text-base text-ink;
+    @apply w-full rounded-none border-2 border-line bg-night px-3 py-2 text-base text-moon;
   }
   .field::placeholder {
     @apply text-muted;
@@ -139,7 +133,7 @@
     @apply text-redstone;
   }
   .cat-link[aria-current] {
-    @apply text-ink underline decoration-redstone decoration-4 underline-offset-4;
+    @apply text-moon underline decoration-redstone decoration-4 underline-offset-4;
   }
 
   .picker a {
@@ -152,6 +146,6 @@
     outline-offset: -2px;
   }
   .picker a[aria-current] {
-    @apply bg-ink text-paper;
+    @apply bg-lead font-semibold;
   }
 }
