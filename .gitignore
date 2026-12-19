@@ -1,0 +1,9 @@
+venv/
+node_modules/
+__pycache__/
+*.log
+gunicorn.ctl
+tailwindcss-linux-x64
+*.old
+data/stats/
+data/advancements/
