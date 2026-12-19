@@ -344,7 +344,7 @@ def index():
     return render_template(
         'standings.html', rows=rows, sort=sort, ascending=ascending,
         totals=display.server_totals(rows), records=display.records(players),
-        random_stat=display.random_stat(players),
+        random_stat=display.random_stat(players), rivalries=deaths.rivalries(DEATHS, players),
         presence=display.presence(players, [], last_seen(), time.time()),
         advancement_count=len(ALL_ADVANCEMENTS_DATA),
     )

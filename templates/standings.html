@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from '_macros.html' import stat_url, player_link, player_with_face, rank_color with context %}
+{% from '_macros.html' import stat_url, face, player_link, player_with_face, rank_color with context %}
 {% block full_title %}BHS Minecraft Stats Tracker: player standings and server records{% endblock %}
 
 {% block content %}
@@ -84,6 +84,47 @@
         </div>
         {% endfor %}
     </dl>
+</section>
+{% endif %}
+
+{% if rivalries %}
+<section class="mt-14">
+    <h2>Who killed whom</h2>
+    <p class="mt-1 text-sm text-muted">Read across for kills and down for deaths. From the server's logs since {{ rivalries.since }}.</p>
+    <table class="rivalries mt-3">
+        <thead>
+            <tr>
+                <td></td>
+                {% for victim in rivalries.victims %}
+                <th scope="col"><a href="{{ url_for('player_page', player_id=victim.id) }}" title="{{ victim.name }}">{{ face(victim.id) }}<span class="rival-name">{{ victim.name }}</span></a></th>
+                {% endfor %}
+                <th scope="col">Kills</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for killer in rivalries.killers %}
+            <tr>
+                <th scope="row"><a class="flex items-center gap-3" href="{{ url_for('player_page', player_id=killer.id) }}" title="{{ killer.name }}">{{ face(killer.id) }}<span class="rival-name">{{ killer.name }}</span></a></th>
+                {% for cell in killer.cells %}
+                {% set victim = rivalries.victims[loop.index0] %}
+                {% if cell.count %}
+                <td style="--heat: {{ '%.0f'|format(8 + 52 * cell.share) }}%" title="{{ killer.name }} killed {{ victim.name }} {{ 'once' if cell.count == 1 else '%d times'|format(cell.count) }}">{{ cell.count }}</td>
+                {% else %}
+                <td class="text-quiet">{{ '' if cell.self else '–' }}</td>
+                {% endif %}
+                {% endfor %}
+                <td class="font-bold">{{ killer.total }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <th scope="row">Deaths</th>
+                {% for victim in rivalries.victims %}<td>{{ victim.total }}</td>{% endfor %}
+                <td class="font-bold">{{ rivalries.killers|sum(attribute='total') }}</td>
+            </tr>
+        </tfoot>
+    </table>
 </section>
 {% endif %}
 {% endif %}

@@ -254,6 +254,55 @@
     }
   }
 
+  /* Who killed whom. The more kills, the redder the square. Small screens show faces without names. */
+  .rivalries {
+    @apply w-full table-fixed border-separate border-spacing-0.5 text-center;
+  }
+  .rivalries td {
+    @apply condensed h-11 text-xl;
+    background-color: color-mix(in srgb, theme("colors.redstone") var(--heat, 0%), theme("colors.shade"));
+  }
+  .rivalries thead td,
+  .rivalries tfoot td {
+    @apply bg-transparent;
+  }
+  .rivalries thead td {
+    width: 3rem;
+  }
+  .rivalries th {
+    @apply condensed py-1 text-sm font-semibold;
+  }
+  .rivalries tbody th,
+  .rivalries tfoot th {
+    @apply text-left;
+  }
+  .rivalries a:hover {
+    @apply text-redstone;
+  }
+  .rivalries .face {
+    display: inline-block;
+    font-size: 24px;
+  }
+  .rival-name {
+    @apply sr-only;
+  }
+  @media (min-width: 1024px) {
+    .rivalries thead td {
+      width: 11rem;
+    }
+    .rivalries .rival-name {
+      @apply not-sr-only;
+    }
+    .rivalries thead .rival-name {
+      @apply condensed mt-1 block text-xs;
+    }
+  }
+  @media (max-width: 351px) {
+    .rivalries .face {
+      font-size: 16px;
+    }
+  }
+
   /* Ranked lists: one colour, and every bar is labelled with its value. */
   .bar {
     @apply mt-1 block h-1.5 bg-bar;
