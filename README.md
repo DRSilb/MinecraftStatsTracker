@@ -2,7 +2,5 @@
  A tool that tracks Minecraft Stats
 
 Visit:
-
-https://drsilb.pythonanywhere.com/
-
+[minecraftstatstracker.com](https://minecraftstatstracker.com/)
 to see!
