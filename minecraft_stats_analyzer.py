@@ -4,7 +4,7 @@ import json
 import os
 import re
 import requests
-from flask import Flask, abort, jsonify, render_template, request
+from flask import Flask, Response, abort, jsonify, render_template, request, url_for
 from flask_cors import CORS
 import logging
 import time # Import the time module for adding delays
@@ -259,6 +259,9 @@ def load_all_data():
 
 
 # --- Pages ---
+SITE_URL = 'https://minecraftstatstracker.com'
+MAP_URL = 'https://map.minecraftstatstracker.com/'
+
 def versioned(filename):
     """A static file's URL with its content hash, so caches never pair a new page with old CSS."""
     with open(os.path.join(app.static_folder, filename), 'rb') as f:
@@ -281,6 +284,8 @@ def template_helpers():
     return {
         'display': display,
         'assets': ASSETS,
+        'site_url': SITE_URL,
+        'map_url': MAP_URL,
         'synced': last_synced(),
         'skins': {p['id']: p['skin'] for p in PLAYER_FILES_DATA.values()},
         'all_players': sorted(PLAYER_FILES_DATA.values(), key=lambda p: p['display_name'].lower()),
@@ -342,6 +347,21 @@ def advancements_page():
         'advancements.html', player_count=len(players),
         groups=display.advancement_groups(players, ALL_ADVANCEMENTS_DATA),
     )
+
+@app.route('/map')
+def map_page():
+    return render_template('map.html')
+
+@app.route('/sitemap.xml')
+def sitemap():
+    """The pages worth finding in a search. Single-stat pages are left out: there are thousands."""
+    paths = [url_for(page) for page in ('index', 'stats_page', 'advancements_page', 'map_page')]
+    paths += [url_for('player_page', player_id=player_id) for player_id in PLAYER_FILES_DATA]
+    return Response(render_template('sitemap.xml', paths=paths), mimetype='application/xml')
+
+@app.route('/robots.txt')
+def robots():
+    return Response(f'User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}/sitemap.xml\n', mimetype='text/plain')
 
 @app.errorhandler(404)
 def not_found(error):

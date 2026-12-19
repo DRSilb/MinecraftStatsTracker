@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% from '_macros.html' import stat_url, player_link, player_with_face with context %}
-{% block title %}Standings{% endblock %}
+{% block full_title %}BHS Minecraft Stats Tracker: player standings and server records{% endblock %}
 
 {% block content %}
 {% if not rows %}
@@ -11,7 +11,7 @@
 <div>
 <h1>Standings</h1>
 <p class="mt-3 text-lg leading-relaxed sm:text-xl sm:leading-relaxed">
-    Between them, {{ rows|length }} players have racked up
+    Between them, {{ rows|length }} players on the BHS Minecraft server have racked up
     {% for label, value in totals -%}
     {% if loop.last %}and {% endif %}<strong class="whitespace-nowrap font-bold">{{ value }} {{ label }}</strong>{{ '.' if loop.last else ', ' }}
     {%- endfor %}

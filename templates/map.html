@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Map{% endblock %}
+{% block description %}A 3D map of the BHS Minecraft server: explore the overworld, the Nether and the End in your browser.{% endblock %}
+
+{# The BlueMap address: map, x, y, z, distance, rotation, angle, tilt, ortho, view. #}
+{% set worlds = [
+    ('Overworld', 'world:0:64:0:1500:0:0:0:0:perspective'),
+    ('Nether', 'world_the_nether:0:64:0:500:0:0:0:0:perspective'),
+    ('The End', 'world_the_end:0:64:0:500:0:0:0:0:perspective'),
+] %}
+
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+    <div>
+        <h1>Map</h1>
+        <p class="mt-2 text-lg text-muted">The BHS world in 3D. Drag to move, scroll or pinch to zoom.</p>
+    </div>
+    <nav class="flex flex-wrap gap-x-5 gap-y-2" aria-label="Map">
+        {% for name, address in worlds %}
+        <a class="cat-link" href="{{ map_url }}#{{ address }}" target="server-map">{{ name }}</a>
+        {% endfor %}
+        <a class="link font-semibold" href="{{ map_url }}">Open full screen</a>
+    </nav>
+</div>
+{# Short enough to leave page either side, so a phone can still scroll past it. #}
+<iframe name="server-map" class="mt-6 block h-[70vh] min-h-[22rem] w-full border-2 border-line bg-shade" src="{{ map_url }}" title="3D map of the BHS Minecraft server" allowfullscreen></iframe>
+{% endblock %}

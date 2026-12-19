@@ -3,7 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}{% endblock %} | Minecraft Stats Tracker</title>
+    <title>{% block full_title %}{% block title %}{% endblock %} | BHS Minecraft Stats Tracker{% endblock %}</title>
+    {% set description %}{% block description %}Player stats from the BHS Minecraft server: hours played, blocks mined, mobs killed, distance travelled and advancements, updated every 15 minutes.{% endblock %}{% endset %}
+    <meta name="description" content="{{ description }}">
+    <link rel="canonical" href="{{ site_url }}{{ request.path }}">
+    <meta property="og:site_name" content="BHS Minecraft Stats Tracker">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="{{ self.full_title() }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:url" content="{{ site_url }}{{ request.path }}">
     <meta name="theme-color" content="#141A21">
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,9 +23,9 @@
 <body class="flex min-h-screen flex-col">
     <header class="wrap">
         <div class="flex flex-wrap items-center justify-between gap-x-8 border-b-4 border-line pt-4">
-            <a href="{{ url_for('index') }}" class="wordmark py-2">Minecraft Stats Tracker</a>
-            <nav class="flex gap-6" aria-label="Main">
-                {% for endpoint, label in [('index', 'Standings'), ('stats_page', 'Any stat'), ('advancements_page', 'Advancements')] %}
+            <a href="{{ url_for('index') }}" class="wordmark py-2">BHS Minecraft Stats Tracker</a>
+            <nav class="flex w-full flex-wrap justify-between gap-x-1.5 text-sm sm:w-auto sm:gap-x-6 sm:text-base" aria-label="Main">
+                {% for endpoint, label in [('index', 'Standings'), ('stats_page', 'Any stat'), ('advancements_page', 'Advancements'), ('map_page', 'Map')] %}
                 <a href="{{ url_for(endpoint) }}" class="nav-link"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ label }}</a>
                 {% endfor %}
             </nav>
