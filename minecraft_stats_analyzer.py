@@ -1,4 +1,5 @@
 import base64
+import datetime
 import hashlib
 import json
 import os
@@ -9,6 +10,7 @@ from flask_cors import CORS
 import logging
 import time # Import the time module for adding delays
 
+import progress
 import stat_display as display
 
 # --- Basic Configuration ---
@@ -25,6 +27,8 @@ logging.info(f"Constructed DATA_DIR path is: {DATA_DIR}")
 ALL_ADVANCEMENTS_FILE_PATH = os.path.join(DATA_DIR, 'all_advancements.json')
 # One line holding the key. Listed in .gitignore; never commit it.
 OPENXBL_KEY_FILE_PATH = os.path.join(project_folder, 'openxbl_key.txt')
+# Dated copies of the stats, from tools/save_daily_stats.py.
+HISTORY_DIR = os.path.join(project_folder, 'history')
 LAST_UPDATE_FILE_PATH = os.path.join(project_folder, 'last_update.log')
 
 
@@ -234,10 +238,11 @@ def process_player_files_from_dirs(stats_dir, advancements_dir):
 # --- Global Data Stores ---
 PLAYER_FILES_DATA = {}
 ALL_ADVANCEMENTS_DATA = []
+HISTORY = {'dates': [], 'first': {}, 'changes': {}}
 
 def load_all_data():
     """Loads all data from the server's predefined directories on startup."""
-    global PLAYER_FILES_DATA, ALL_ADVANCEMENTS_DATA
+    global PLAYER_FILES_DATA, ALL_ADVANCEMENTS_DATA, HISTORY
     logging.info("--- Starting Server Data Loading ---")
     
     stats_dir = os.path.join(DATA_DIR, 'stats')
@@ -255,6 +260,8 @@ def load_all_data():
         logging.info(f"Successfully loaded {len(ALL_ADVANCEMENTS_DATA)} advancement definitions.")
         
     PLAYER_FILES_DATA = process_player_files_from_dirs(stats_dir, advancements_dir)
+    HISTORY = progress.load(HISTORY_DIR, list(PLAYER_FILES_DATA.values()), datetime.date.today())
+    logging.info(f"Loaded {len(HISTORY['dates'])} dates of history.")
     logging.info(f"--- Server Data Loading Complete. {len(PLAYER_FILES_DATA)} unique players processed. ---")
 
 
@@ -349,7 +356,10 @@ def player_page(player_id):
         abort(404)
     sheet = display.player_sheet(
         PLAYER_FILES_DATA[player_id], list(PLAYER_FILES_DATA.values()), ALL_ADVANCEMENTS_DATA)
-    return render_template('player.html', sheet=sheet, player_count=len(PLAYER_FILES_DATA))
+    charts = progress.player_charts(HISTORY, PLAYER_FILES_DATA[player_id])
+    return render_template(
+        'player.html', sheet=sheet, player_count=len(PLAYER_FILES_DATA),
+        charts=charts, chart_columns=progress.chart_columns(charts))
 
 @app.route('/stats')
 @app.route('/stats/<category>')
@@ -375,6 +385,7 @@ def stats_page(category='custom', stat=None):
         'stats.html', index=index, query=query,
         entries=display.stat_list(index, category, query),
         ranking=display.ranking(players, category, stat),
+        chart=progress.stat_chart(HISTORY, players, category, stat) if stat else None,
     )
 
 @app.route('/advancements')

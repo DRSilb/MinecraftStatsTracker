@@ -1,0 +1,60 @@
+{% from '_macros.html' import face, player_link with context %}
+
+{# The lines are stretched to fit, so anything that mustn't be (text, faces) is HTML placed on top. #}
+{% macro plot(chart, title, area=false) -%}
+<div class="plot" style="height: {{ chart.height }}px" data-chart='{{ chart.hover|tojson }}'>
+    {% for line in chart.grid %}
+    <span class="plot-grid" style="top: {{ '%.2f'|format(line.y) }}%"><span>{{ line.label }}</span></span>
+    {% endfor %}
+    {% for month in chart.months %}
+    <span class="plot-date" style="left: {{ '%.2f'|format(month.x) }}%">{{ month.label }}</span>
+    {% endfor %}
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="{{ title }} over time. The numbers are in the table that follows.">
+        {% if area %}<path class="plot-area" d="{{ chart.lines[0].area }}"/>{% endif %}
+        {% for line in chart.lines|reverse %}
+        <g class="plot-line{% if loop.last %} is-first{% endif %}" data-line="{{ line.id }}">
+            <path d="{{ line.path }}"/><path class="plot-dots" d="{{ line.dots }}"/>
+        </g>
+        {% endfor %}
+    </svg>
+</div>
+{%- endmacro %}
+
+{% macro numbers(dates, columns, title) -%}
+<details class="mt-9 text-sm">
+    <summary class="link w-fit cursor-pointer text-muted">Show the numbers</summary>
+    <div class="mt-3 overflow-x-auto">
+        <table class="w-full">
+            <caption class="sr-only">{{ title }} on each date</caption>
+            <thead><tr class="border-b border-rule">
+                <th scope="col" class="py-1.5 pr-4 text-left">Date</th>
+                {% for column in columns %}<th scope="col" class="py-1.5 pl-4 text-right">{{ column.name }}</th>{% endfor %}
+            </tr></thead>
+            <tbody>
+                {% for date in dates|reverse %}
+                {% set i = dates|length - loop.index %}
+                <tr class="border-b border-rule">
+                    <th scope="row" class="whitespace-nowrap py-1.5 pr-4 text-left font-normal text-muted">{{ date }}</th>
+                    {% for column in columns %}<td class="condensed whitespace-nowrap py-1.5 pl-4 text-right text-base">{{ column.text[i] or '–' }}</td>{% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</details>
+{%- endmacro %}
+
+{# Several players on one stat. Each line ends at its player's face. #}
+{% macro race(chart, title) -%}
+<div class="grid grid-cols-[minmax(0,1fr)_2.25rem] sm:grid-cols-[minmax(0,1fr)_10rem]" data-race>
+    {{ plot(chart, title) }}
+    <ul class="relative text-sm font-semibold">
+        {% for line in chart.lines %}
+        <li class="race-label" style="top: {{ '%.1f'|format(line.label_y) }}px" data-line="{{ line.id }}">
+            <a class="flex items-center gap-2 hover:text-redstone" href="{{ url_for('player_page', player_id=line.id) }}">{{ face(line.id) }}<span class="sr-only truncate sm:not-sr-only">{{ line.name }}</span></a>
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{{ numbers(chart.dates, chart.hover.lines, title) }}
+{%- endmacro %}

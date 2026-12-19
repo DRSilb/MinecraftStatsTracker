@@ -196,6 +196,76 @@
     border-radius: 0 3px 3px 0;
   }
 
+  /* Line charts. Axis labels sit inside the plot, above their lines, to save width on phones. */
+  .plot {
+    @apply relative mb-7;
+    touch-action: pan-y;
+  }
+  .plot svg {
+    @apply absolute inset-0 h-full w-full overflow-visible;
+  }
+  .plot path {
+    fill: none;
+    stroke: currentColor;
+    stroke-linejoin: round;
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
+  }
+  .plot path.plot-dots {
+    stroke-linecap: round;
+    stroke-width: 7px;
+  }
+  .plot path.plot-area {
+    @apply fill-shade;
+    stroke: none;
+  }
+  .plot-line {
+    @apply text-line;
+  }
+  .plot-line.is-first {
+    @apply text-moon;
+  }
+  .plot-grid {
+    @apply absolute inset-x-0 border-t border-rule;
+  }
+  .plot-grid:last-of-type {
+    @apply border-line;
+  }
+  .plot-grid span {
+    @apply condensed absolute bottom-0 left-0 z-10 text-sm leading-tight text-muted;
+    /* Keeps them readable where a line runs behind. */
+    text-shadow: 0 0 2px theme("colors.night"), 0 0 4px theme("colors.night"), 0 0 4px theme("colors.night");
+  }
+  .plot-date {
+    @apply condensed absolute top-full -translate-x-1/2 whitespace-nowrap pt-1.5 text-sm text-muted;
+  }
+  .race-label {
+    @apply absolute left-3 max-w-full -translate-y-1/2;
+  }
+  .race-label .face {
+    font-size: 24px;
+  }
+  /* Pointing at a player, in the labels or the table, picks out their line. */
+  .is-tracing .plot-line {
+    @apply text-rule;
+  }
+  .is-tracing .plot-line.is-traced {
+    @apply text-redstone;
+  }
+
+  .plot-rule {
+    @apply pointer-events-none absolute inset-y-0 border-l border-moon;
+  }
+  .plot-tip {
+    @apply pointer-events-none absolute top-0 z-20 border-2 border-line bg-night px-3 py-2 text-sm;
+  }
+  .plot-tip div {
+    @apply flex justify-between gap-4 whitespace-nowrap;
+  }
+  .plot-tip div span:last-child {
+    @apply condensed font-semibold;
+  }
+
   .field {
     @apply w-full rounded-none border-2 border-line bg-night px-3 py-2 text-base text-moon;
   }

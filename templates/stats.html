@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% from '_macros.html' import stat_url, player_with_face, mob with context %}
+{% from '_chart.html' import race with context %}
 {% block title %}{{ ranking.label }}, {{ display.category_label(ranking.category)|lower }}{% endblock %}
 
 {% block description %}Who leads the BHS Minecraft server for {{ ranking.label|lower }} ({{ display.category_label(ranking.category)|lower }}), with every player ranked.{% endblock %}
@@ -9,7 +10,7 @@
 <h1>Any stat</h1>
 <p class="mt-4 text-lg">No player stats have been copied from the server yet.</p>
 {% else %}
-<div class="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+<div class="grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
     <section id="ranking" data-region>
         <div class="flex items-center gap-4 [--mob:48px]">
             {{ mob(ranking.category, ranking.stat) }}
@@ -17,12 +18,16 @@
         </div>
         <p class="mt-2 text-lg text-muted">{{ display.category_label(ranking.category) }}. Everyone combined: <strong class="font-semibold text-moon">{{ ranking.total }}</strong></p>
 
-        <table class="mt-6 w-full border-t-2 border-line">
+        {% if chart %}
+        <div class="mt-8">{{ race(chart, ranking.label) }}</div>
+        {% endif %}
+
+        <table class="mt-8 w-full border-t-2 border-line">
             <caption class="sr-only">Players ranked by {{ ranking.label }}</caption>
             <thead class="sr-only"><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Amount</th></tr></thead>
             <tbody>
                 {% for row in ranking.rows %}
-                <tr class="border-b border-rule">
+                <tr class="border-b border-rule" data-line="{{ row.id }}">
                     <td class="condensed min-w-10 py-2.5 pr-4 align-top text-xl">{{ row.rank }}</td>
                     <td class="w-full py-2.5 align-top text-lg font-semibold [overflow-wrap:break-word]">
                         {{ player_with_face(row.id, row.name) }}

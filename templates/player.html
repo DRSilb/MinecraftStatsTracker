@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% from '_macros.html' import stat_url, face, block, mob with context %}
+{% from '_chart.html' import plot, numbers with context %}
 {% block title %}{{ sheet.name }}{% endblock %}
 
 {% block description %}{{ sheet.name }}'s stats on the BHS Minecraft server: {% for f in sheet.figures[:4] %}{{ f.text }} {{ f.label|lower }}{{ ', ' if not loop.last }}{% endfor %} and more.{% endblock %}
@@ -33,6 +34,22 @@
     </div>
     {% endfor %}
 </dl>
+
+{% if charts %}
+<section class="mt-12">
+    <h2>Over time</h2>
+    <p class="mt-1 text-sm text-muted">The dots are saved copies of the stats. The lines just join them up.</p>
+    <div class="mt-5 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+        {% for chart in charts %}
+        <div>
+            <h3 class="mb-5 font-semibold">{{ chart.title }}</h3>
+            {{ plot(chart, chart.title, area=true) }}
+        </div>
+        {% endfor %}
+    </div>
+    {{ numbers(charts[0].dates, chart_columns, sheet.name) }}
+</section>
+{% endif %}
 
 {% if sheet.wall %}
 <section class="mt-12">

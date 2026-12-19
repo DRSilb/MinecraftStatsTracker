@@ -127,6 +127,54 @@ for (const wall of document.querySelectorAll('[data-wall]')) {
     wall.addEventListener('focusout', () => pick());
 }
 
+// Pointing at a chart shows everyone's number on the nearest date.
+function hideTip() {
+    for (const el of document.querySelectorAll('.plot-rule, .plot-tip')) el.remove();
+}
+
+function showTip(plot, pointerX) {
+    const { x, dates, lines } = plot.hover ??= JSON.parse(plot.dataset.chart);
+    const box = plot.getBoundingClientRect();
+    const at = 100 * (pointerX - box.left) / box.width;
+    const i = x.reduce((best, value, n) => Math.abs(value - at) < Math.abs(x[best] - at) ? n : best, 0);
+
+    hideTip();
+    const rule = document.createElement('span');
+    rule.className = 'plot-rule';
+    rule.style.left = `${x[i]}%`;
+    const tip = document.createElement('div');
+    tip.className = 'plot-tip';
+    const add = (...texts) => {
+        const row = document.createElement('div');
+        for (const text of texts) row.appendChild(document.createElement('span')).textContent = text;
+        tip.append(row);
+    };
+    add(dates[i]);
+    for (const line of lines) if (line.text[i]) add(...(lines.length > 1 ? [line.name] : []), line.text[i]);
+    plot.append(rule, tip);
+    // Beside the line, on whichever side has room.
+    const left = box.width * x[i] / 100;
+    const fits = left + 12 + tip.offsetWidth <= box.width;
+    tip.style.left = `${fits ? left + 12 : Math.max(left - 12 - tip.offsetWidth, 0)}px`;
+}
+
+for (const type of ['pointermove', 'pointerdown']) {
+    document.addEventListener(type, event => {
+        const plot = event.target.closest?.('[data-chart]');
+        if (plot) showTip(plot, event.clientX); else hideTip();
+    });
+}
+
+// Pointing at a player's label or their row in the ranking picks out their line.
+document.addEventListener('pointerover', event => {
+    const race = document.querySelector('[data-race]');
+    if (!race) return;
+    const id = event.target.closest?.('[data-line]')?.dataset.line;
+    const lines = [...race.querySelectorAll('.plot-line')];
+    for (const line of lines) line.classList.toggle('is-traced', line.dataset.line === id);
+    race.classList.toggle('is-tracing', lines.some(line => line.dataset.line === id));
+});
+
 for (const time of document.querySelectorAll('[data-local-time]')) {
     const date = new Date(time.dateTime);
     if (!isNaN(date)) time.textContent = date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
