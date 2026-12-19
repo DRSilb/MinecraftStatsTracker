@@ -1,0 +1,7 @@
+{% macro stat_url(category, stat) -%}
+{{ url_for('stats_page', category=display.short_key(category), stat=display.short_key(stat)) }}
+{%- endmacro %}
+
+{% macro player_link(id, name) -%}
+<a class="link" href="{{ url_for('player_page', player_id=id) }}">{{ name }}</a>
+{%- endmacro %}

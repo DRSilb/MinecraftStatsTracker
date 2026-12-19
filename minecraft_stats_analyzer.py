@@ -2,10 +2,12 @@ import json
 import os
 import re
 import requests
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, abort, jsonify, render_template, request
 from flask_cors import CORS
 import logging
 import time # Import the time module for adding delays
+
+import stat_display as display
 
 # --- Basic Configuration ---
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -19,6 +21,7 @@ logging.info(f"Using project folder path: {project_folder}")
 DATA_DIR = os.path.join(project_folder, 'data')
 logging.info(f"Constructed DATA_DIR path is: {DATA_DIR}")
 ALL_ADVANCEMENTS_FILE_PATH = os.path.join(DATA_DIR, 'all_advancements.json')
+LAST_UPDATE_FILE_PATH = os.path.join(project_folder, 'last_update.log')
 
 
 # --- Helper Functions ---
@@ -225,10 +228,87 @@ def load_all_data():
     logging.info(f"--- Server Data Loading Complete. {len(PLAYER_FILES_DATA)} unique players processed. ---")
 
 
-# --- Flask Routes ---
+# --- Pages ---
+def last_synced():
+    """The UTC timestamp update_and_restart.sh writes after each sync, if there is one."""
+    try:
+        with open(LAST_UPDATE_FILE_PATH, encoding='utf-8') as f:
+            return f.read().strip() or None
+    except OSError:
+        return None
+
+@app.context_processor
+def template_helpers():
+    return {
+        'display': display,
+        'synced': last_synced(),
+        'all_players': sorted(PLAYER_FILES_DATA.values(), key=lambda p: p['display_name'].lower()),
+    }
+
 @app.route('/')
 def index():
-    return render_template('index.html')
+    sort = request.args.get('sort')
+    if sort not in display.COLUMN_KEYS:
+        sort = 'hours'
+    ascending = request.args.get('dir') == 'asc'
+    players = list(PLAYER_FILES_DATA.values())
+    rows = display.standings(players, ALL_ADVANCEMENTS_DATA, sort, ascending)
+    return render_template(
+        'standings.html', rows=rows, sort=sort, ascending=ascending,
+        totals=display.server_totals(rows), records=display.records(players),
+        advancement_count=len(ALL_ADVANCEMENTS_DATA),
+    )
+
+@app.route('/player/<player_id>')
+def player_page(player_id):
+    if player_id not in PLAYER_FILES_DATA:
+        abort(404)
+    sheet = display.player_sheet(
+        PLAYER_FILES_DATA[player_id], list(PLAYER_FILES_DATA.values()), ALL_ADVANCEMENTS_DATA)
+    return render_template('player.html', sheet=sheet, player_count=len(PLAYER_FILES_DATA))
+
+@app.route('/stats')
+@app.route('/stats/<category>')
+@app.route('/stats/<category>/<stat>')
+def stats_page(category='custom', stat=None):
+    """Ranks every player on one stat, next to a searchable list of all stats."""
+    players = list(PLAYER_FILES_DATA.values())
+    index = display.stat_index(players)
+    category = display.full_key(category)
+    if index and category not in index:
+        abort(404)
+    stats = index.get(category, {})
+    if stat:
+        stat = display.full_key(stat)
+        if stat not in stats:
+            abort(404)
+    elif category == 'minecraft:custom':
+        stat = 'minecraft:play_time'
+    else:
+        stat = max(stats, key=stats.get)
+    query = request.args.get('q', '').strip()
+    return render_template(
+        'stats.html', index=index, query=query,
+        entries=display.stat_list(index, category, query),
+        ranking=display.ranking(players, category, stat),
+    )
+
+@app.route('/advancements')
+def advancements_page():
+    players = list(PLAYER_FILES_DATA.values())
+    return render_template(
+        'advancements.html', player_count=len(players),
+        groups=display.advancement_groups(players, ALL_ADVANCEMENTS_DATA),
+    )
+
+@app.errorhandler(404)
+def not_found(error):
+    if request.path.startswith('/api/'):
+        return error
+    return render_template('404.html'), 404
+
+
+# --- JSON API ---
 
 @app.route('/api/players')
 def get_players():
@@ -247,7 +327,7 @@ def get_stats_categories():
     """Aggregates all unique statistic types from all server players."""
     categories = {}
     for player_data in PLAYER_FILES_DATA.values():
-        player_stats = player_data.get("stats_data", {}).get("stats")
+        player_stats = display.player_stats(player_data)
         if player_stats:
             for category_key, stats_dict in player_stats.items():
                 if category_key not in categories:
@@ -277,50 +357,23 @@ def get_selected_player_stats():
     if not player_ids:
         return jsonify({"error": "No player IDs provided"}), 400
 
-    total_play_time = 0
-    total_crafted = 0
-    total_dropped = 0
-    total_picked_up = 0
-    total_used = 0
-    total_broken = 0
-    total_mined = 0
-    total_mob_kills = 0
-    total_deaths = 0
-    total_distance = 0
+    selected = [PLAYER_FILES_DATA[p] for p in player_ids if p in PLAYER_FILES_DATA]
+    per_player = [display.player_totals(p) for p in selected]
 
-    for player_id in player_ids:
-        player_data = PLAYER_FILES_DATA.get(player_id)
-        if not player_data or not player_data.get('has_stats'):
-            continue
-
-        stats_data = player_data.get('stats_data', {}).get('stats', {})
-        total_play_time += stats_data.get('minecraft:custom', {}).get('minecraft:play_time', 0)
-        total_crafted += sum(stats_data.get('minecraft:crafted', {}).values())
-        total_dropped += sum(stats_data.get('minecraft:dropped', {}).values())
-        total_picked_up += sum(stats_data.get('minecraft:picked_up', {}).values())
-        total_used += sum(stats_data.get('minecraft:used', {}).values())
-        total_broken += sum(stats_data.get('minecraft:broken', {}).values())
-        total_mined += sum(stats_data.get('minecraft:mined', {}).values())
-        total_mob_kills += stats_data.get('minecraft:custom', {}).get('minecraft:mob_kills', 0)
-        total_deaths += stats_data.get('minecraft:custom', {}).get('minecraft:deaths', 0)
-        for key, value in stats_data.get('minecraft:custom', {}).items():
-            if 'one_cm' in key:
-                total_distance += value
-
-    total_days_played = total_play_time / 1728000
-    total_distance_blocks = total_distance / 100
+    def total(key):
+        return sum(t[key] for t in per_player)
 
     return jsonify({
-        'total_days_played': total_days_played,
-        'total_crafted': total_crafted,
-        'total_dropped': total_dropped,
-        'total_picked_up': total_picked_up,
-        'total_used': total_used,
-        'total_broken': total_broken,
-        'total_mined': total_mined,
-        'total_mob_kills': total_mob_kills,
-        'total_deaths': total_deaths,
-        'total_distance_blocks': total_distance_blocks
+        'total_days_played': total('play_time') / 1728000,
+        'total_crafted': total('crafted'),
+        'total_dropped': total('dropped'),
+        'total_picked_up': total('picked_up'),
+        'total_used': total('used'),
+        'total_broken': total('broken'),
+        'total_mined': total('mined'),
+        'total_mob_kills': total('mob_kills'),
+        'total_deaths': total('deaths'),
+        'total_distance_blocks': total('distance') / 100
     })
 
 if __name__ == '__main__':

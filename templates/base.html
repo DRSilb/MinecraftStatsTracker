@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{% endblock %} | Minecraft Stats Tracker</title>
+    <meta name="theme-color" content="#F1F3F2">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/output.css') }}">
+    <script src="{{ url_for('static', filename='js/site.js') }}" defer></script>
+</head>
+<body class="flex min-h-screen flex-col">
+    <header class="wrap">
+        <div class="flex flex-wrap items-center justify-between gap-x-8 border-b-4 border-ink pt-4">
+            <a href="{{ url_for('index') }}" class="wordmark py-2">Minecraft Stats Tracker</a>
+            <nav class="flex gap-6" aria-label="Main">
+                {% for endpoint, label in [('index', 'Standings'), ('stats_page', 'Any stat'), ('advancements_page', 'Advancements')] %}
+                <a href="{{ url_for(endpoint) }}" class="nav-link"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ label }}</a>
+                {% endfor %}
+            </nav>
+        </div>
+    </header>
+
+    <main class="wrap flex-1 py-8 sm:py-10">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="wrap pb-8">
+        <p class="border-t border-rule pt-4 text-sm text-muted">
+            Stats are copied from the server every 15 minutes.
+            {% if synced %}Last copied <time datetime="{{ synced }}" data-local-time>{{ synced[:16]|replace('T', ' ') }} UTC</time>.{% endif %}
+        </p>
+    </footer>
+</body>
+</html>

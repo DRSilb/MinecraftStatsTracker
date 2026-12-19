@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import stat_url, player_link with context %}
+{% block title %}{{ ranking.label }}, {{ display.category_label(ranking.category)|lower }}{% endblock %}
+
+{% block content %}
+{% if not index %}
+<h1>Any stat</h1>
+<p class="mt-4 text-lg">No player stats have been copied from the server yet.</p>
+{% else %}
+<div class="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <section id="ranking" data-region>
+        <h1>{{ ranking.label }}</h1>
+        <p class="mt-2 text-lg text-muted">{{ display.category_label(ranking.category) }}. Everyone combined: <strong class="font-semibold text-ink">{{ ranking.total }}</strong></p>
+
+        <table class="mt-6 w-full border-t-2 border-ink">
+            <caption class="sr-only">Players ranked by {{ ranking.label }}</caption>
+            <thead class="sr-only"><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Amount</th></tr></thead>
+            <tbody>
+                {% for row in ranking.rows %}
+                <tr class="border-b border-rule">
+                    <td class="condensed min-w-10 py-2.5 pr-4 align-top text-xl">{{ row.rank }}</td>
+                    <td class="w-full py-2.5 align-top text-lg font-semibold [overflow-wrap:break-word]">
+                        {{ player_link(row.id, row.name) }}
+                        <span class="bar mt-2" style="width: {{ '%.2f'|format(row.share) }}%"></span>
+                    </td>
+                    <td class="condensed whitespace-nowrap py-2.5 pl-6 text-right align-top text-xl font-bold">{{ row.text }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% if ranking.without %}
+        <p class="mt-4 text-muted">{{ 'None yet from' if ranking.rows else 'Nobody has any yet:' }} {{ ranking.without|join(', ') }}.</p>
+        {% endif %}
+    </section>
+
+    <section aria-label="Choose a stat">
+        <form id="stat-form" method="get" action="{{ stat_url(ranking.category, ranking.stat) }}" role="search">
+            <label for="stat-search" class="mb-1 block text-sm font-semibold">Search every stat</label>
+            <input id="stat-search" type="search" name="q" value="{{ query }}" placeholder="Try diamond, zombie or boat" class="field" autocomplete="off" data-autosubmit data-key="search">
+        </form>
+
+        <div id="picker" data-region class="mt-5">
+            {% if query %}
+            <p class="text-sm text-muted">{{ entries|length }} {{ 'match' if entries|length == 1 else 'matches' }} for “{{ query }}”{% if entries|length > 200 %}, showing the first 200{% endif %}</p>
+            {% else %}
+            <nav class="flex flex-wrap gap-x-4 gap-y-2" aria-label="Stat categories">
+                {% for category in index %}
+                <a class="cat-link" data-swap data-key="cat-{{ category }}" href="{{ url_for('stats_page', category=display.short_key(category)) }}"{% if category == ranking.category %} aria-current="true"{% endif %}>{{ display.category_label(category) }}</a>
+                {% endfor %}
+            </nav>
+            {% endif %}
+            <ul class="picker mt-4 max-h-[36rem] overflow-y-auto border-t-2 border-ink" data-keep-scroll="{{ query or ranking.category }}">
+                {% for entry in (entries[:200] if query else entries) %}
+                {% set current = entry.category == ranking.category and entry.stat == ranking.stat %}
+                <li><a data-swap data-key="{{ entry.category }}/{{ entry.stat }}" href="{{ stat_url(entry.category, entry.stat) }}{% if query %}?{{ {'q': query}|urlencode }}{% endif %}"{% if current %} aria-current="true"{% endif %}>
+                    <span>{{ entry.label }}{% if query %} <span class="text-sm opacity-75">{{ display.category_label(entry.category) }}</span>{% endif %}</span>
+                    <span class="condensed whitespace-nowrap">{{ entry.text }}</span>
+                </a></li>
+                {% endfor %}
+            </ul>
+        </div>
+    </section>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,3 +1,157 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+  Looks like a printed league table: ink on cool off-white, hairline rules,
+  condensed figures, and redstone red only for links and the active sort.
+  Archivo's width axis does the work that extra fonts would otherwise do.
+*/
+
+@layer base {
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+  h1 {
+    @apply text-4xl font-extrabold sm:text-5xl;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  h2 {
+    @apply text-xl font-bold;
+  }
+  /* Layout classes like .grid would otherwise beat the hidden attribute. */
+  [hidden] {
+    display: none !important;
+  }
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-redstone;
+  }
+  ::selection {
+    @apply bg-redstone text-paper;
+  }
+}
+
+@layer components {
+  .wrap {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-8;
+  }
+  .condensed {
+    font-stretch: 75%;
+  }
+  .link {
+    @apply underline decoration-rule decoration-2 underline-offset-4;
+  }
+  .link:hover {
+    @apply text-redstone decoration-redstone;
+  }
+
+  /* Masthead */
+  .wordmark {
+    @apply text-lg font-extrabold sm:text-xl;
+    font-stretch: 125%;
+    letter-spacing: -0.02em;
+  }
+  .nav-link {
+    @apply -mb-1 border-b-4 border-transparent py-3 font-semibold;
+  }
+  .nav-link:hover {
+    @apply text-redstone;
+  }
+  .nav-link[aria-current] {
+    @apply border-redstone;
+  }
+
+  /* Standings */
+  .standings {
+    @apply w-full border-collapse;
+  }
+  .standings thead th {
+    @apply border-b-2 border-ink align-bottom text-sm font-semibold;
+  }
+  .standings .head {
+    @apply block px-2 py-2 sm:px-3;
+  }
+  .standings a.head:hover,
+  .standings [aria-sort] .head {
+    @apply text-redstone;
+  }
+  .standings tbody tr {
+    @apply border-b border-rule;
+  }
+  .standings tbody tr:hover {
+    @apply bg-shade;
+  }
+  .standings tbody td,
+  .standings tbody th {
+    @apply px-2 py-2.5 sm:px-3;
+  }
+  .standings .figure {
+    @apply text-right text-xl text-muted;
+    font-stretch: 75%;
+  }
+  .standings .figure.is-sorted {
+    @apply font-bold text-ink;
+  }
+  /* Whoever leads the current sort gets the inverted row. */
+  .standings tbody tr.leader {
+    @apply bg-ink text-paper;
+  }
+  .standings tr.leader .figure {
+    @apply text-rule;
+  }
+  .standings tr.leader .figure.is-sorted {
+    @apply text-paper;
+  }
+  .standings tr.leader .link {
+    @apply decoration-muted;
+  }
+  .standings tr.leader .link:hover {
+    @apply text-paper decoration-paper;
+  }
+  /* Narrow screens show the sorted column only; the select above the table switches it. */
+  @media not all and (min-width: 900px) {
+    .standings .col:not(.is-sorted) {
+      display: none;
+    }
+  }
+
+  /* Ranked lists: one colour, and every bar is labelled with its value. */
+  .bar {
+    @apply mt-1 block h-1.5 bg-ink;
+    min-width: 2px;
+    border-radius: 0 3px 3px 0;
+  }
+
+  .field {
+    @apply w-full rounded-none border-2 border-ink bg-paper px-3 py-2 text-base text-ink;
+  }
+  .field::placeholder {
+    @apply text-muted;
+  }
+
+  .cat-link {
+    @apply font-semibold text-muted;
+  }
+  .cat-link:hover {
+    @apply text-redstone;
+  }
+  .cat-link[aria-current] {
+    @apply text-ink underline decoration-redstone decoration-4 underline-offset-4;
+  }
+
+  .picker a {
+    @apply flex items-baseline justify-between gap-4 border-b border-rule px-2 py-2;
+  }
+  .picker a:hover {
+    @apply bg-shade;
+  }
+  .picker a:focus-visible {
+    outline-offset: -2px;
+  }
+  .picker a[aria-current] {
+    @apply bg-ink text-paper;
+  }
+}

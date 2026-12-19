@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import stat_url, player_link with context %}
+{% block title %}Standings{% endblock %}
+
+{% block content %}
+<h1>Standings</h1>
+
+{% if not rows %}
+<p class="mt-4 max-w-prose text-lg">No player stats have been copied from the server yet. They appear here after the next sync.</p>
+{% else %}
+<p class="mt-3 max-w-4xl text-lg leading-relaxed sm:text-xl sm:leading-relaxed">
+    Between them, {{ rows|length }} players have racked up
+    {% for label, value in totals -%}
+    {% if loop.last %}and {% endif %}<strong class="whitespace-nowrap font-bold">{{ value }} {{ label }}</strong>{{ '.' if loop.last else ', ' }}
+    {%- endfor %}
+</p>
+
+<section id="standings" data-region class="mt-8">
+    <form class="mb-4 max-w-sm min-[900px]:hidden" method="get" action="{{ url_for('index') }}">
+        <label for="sort" class="mb-1 block text-sm font-semibold">Rank players by</label>
+        <select id="sort" name="sort" class="field" data-autosubmit data-key="sort">
+            {% for key, label, _ in display.COLUMNS %}
+            <option value="{{ key }}"{% if key == sort %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <noscript><button class="mt-2 font-semibold underline">Sort</button></noscript>
+    </form>
+
+    <table class="standings">
+        <caption class="sr-only">All players. Choose a column heading to sort by it.</caption>
+        <thead>
+            <tr>
+                <th scope="col" class="w-12 text-left"><span class="head">Rank</span></th>
+                <th scope="col" class="text-left"><span class="head">Player</span></th>
+                {% for key, label, _ in display.COLUMNS %}
+                {% set active = key == sort %}
+                <th scope="col" class="col text-right{% if active %} is-sorted{% endif %}"{% if active %} aria-sort="{{ 'ascending' if ascending else 'descending' }}"{% endif %}>
+                    <a class="head" data-swap data-key="sort-{{ key }}" href="{{ url_for('index', sort=key, dir='asc' if active and not ascending else none) }}">
+                        {{- label }}{% if active %}&nbsp;<span aria-hidden="true">{{ '↑' if ascending else '↓' }}</span>{% endif -%}
+                    </a>
+                </th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+            <tr{% if row.rank[sort] == 1 %} class="leader"{% endif %}>
+                <td class="condensed text-xl">{{ row.rank[sort] or '–' }}</td>
+                <th scope="row" class="text-left text-lg font-semibold [overflow-wrap:break-word]">{{ player_link(row.id, row.name) }}</th>
+                {% for key, label, _ in display.COLUMNS %}
+                <td class="col figure{% if key == sort %} is-sorted{% endif %}">{{ row.text[key] }}</td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <p class="mt-3 text-sm text-muted">Advancements are out of {{ advancement_count }}.</p>
+</section>
+
+{% if records %}
+<section class="mt-14">
+    <h2>Server records</h2>
+    <dl class="mt-3 gap-x-12 border-t-2 border-ink lg:columns-2">
+        {% for record in records %}
+        <div class="flex items-baseline justify-between gap-4 border-b border-rule py-2.5 [break-inside:avoid]">
+            <dt><a class="link" href="{{ stat_url(record.category, record.stat) }}">{{ record.title }}</a></dt>
+            <dd class="text-right">
+                {% for holder in record.holders %}<a class="font-semibold hover:text-redstone" href="{{ url_for('player_page', player_id=holder.id) }}">{{ holder.name }}</a>{{ ', ' if not loop.last }}{% endfor %}
+                <span class="condensed ml-2 whitespace-nowrap text-lg">{{ record.text }}</span>
+            </dd>
+        </div>
+        {% endfor %}
+    </dl>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

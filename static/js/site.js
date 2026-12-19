@@ -1,0 +1,116 @@
+// Every page works without this file, apart from the player switcher and the
+// advancement filter. It avoids full reloads when sorting or picking stats.
+
+let latest = 0;
+
+// Fetches a page and replaces just the [data-region] elements it shares with this one.
+async function swap(url, { push = true } = {}) {
+    const request = ++latest;
+    const focused = document.activeElement?.dataset?.key;
+    const scrolls = new Map(
+        [...document.querySelectorAll('[data-keep-scroll]')].map(el => [el.dataset.keepScroll, el.scrollTop]),
+    );
+
+    let html;
+    try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(response.status);
+        html = await response.text();
+    } catch {
+        location.href = url;
+        return;
+    }
+    if (request !== latest) return;
+
+    const next = new DOMParser().parseFromString(html, 'text/html');
+    for (const region of document.querySelectorAll('[data-region]')) {
+        const replacement = next.getElementById(region.id);
+        if (replacement) region.replaceWith(replacement);
+    }
+    document.title = next.title;
+    if (push) history.pushState({}, '', url);
+
+    for (const el of document.querySelectorAll('[data-keep-scroll]')) {
+        el.scrollTop = scrolls.get(el.dataset.keepScroll) ?? 0;
+    }
+    if (focused && document.activeElement?.dataset?.key !== focused) {
+        document.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+    }
+}
+
+// Where a form would go. The stat search stays on whichever stat is showing now,
+// which may not be the one this page first loaded with.
+function formUrl(form) {
+    const url = new URL(form.id === 'stat-form' ? location.href : form.action);
+    url.search = '';
+    for (const [name, value] of new FormData(form)) if (value) url.searchParams.set(name, value);
+    return url.href;
+}
+
+function filterList(field) {
+    const phrase = field.value.trim().toLowerCase();
+    let shown = 0;
+    for (const item of document.querySelectorAll(field.dataset.filter)) {
+        item.hidden = !item.textContent.toLowerCase().includes(phrase);
+        if (!item.hidden) shown++;
+    }
+    for (const group of document.querySelectorAll('[data-filter-group]')) {
+        group.hidden = !group.querySelector(`${field.dataset.filter}:not([hidden])`);
+    }
+    document.querySelector('[data-filter-empty]').hidden = shown > 0;
+}
+
+document.addEventListener('click', async event => {
+    const link = event.target.closest('a[data-swap]');
+    if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    await swap(link.href);
+    // On narrow screens the ranking sits above the list that was just tapped.
+    const ranking = document.getElementById('ranking');
+    if (ranking && !link.dataset.key.startsWith('cat-') && ranking.getBoundingClientRect().top < 0) {
+        ranking.scrollIntoView();
+    }
+});
+
+window.addEventListener('popstate', () => {
+    const search = document.getElementById('stat-search');
+    if (search) search.value = new URLSearchParams(location.search).get('q') ?? '';
+    swap(location.href, { push: false });
+});
+
+let typing;
+document.addEventListener('input', event => {
+    const field = event.target;
+    if (field.matches('input[data-autosubmit]')) {
+        clearTimeout(typing);
+        typing = setTimeout(() => {
+            const url = formUrl(field.form);
+            history.replaceState({}, '', url);
+            swap(url, { push: false });
+        }, 200);
+    }
+    if (field.matches('[data-filter]')) filterList(field);
+});
+
+document.addEventListener('change', event => {
+    const field = event.target;
+    if (field.matches('select[data-autosubmit]')) swap(formUrl(field.form));
+    if (field.matches('[data-navigate]')) location.href = field.value;
+});
+
+document.addEventListener('submit', event => {
+    if (!event.target.querySelector('[data-autosubmit]')) return;
+    event.preventDefault();
+    clearTimeout(typing);
+    swap(formUrl(event.target));
+});
+
+for (const time of document.querySelectorAll('[data-local-time]')) {
+    const date = new Date(time.dateTime);
+    if (!isNaN(date)) time.textContent = date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+// Bring the current stat into view inside its list, without moving the page.
+const list = document.querySelector('.picker');
+const current = list?.querySelector('[aria-current]');
+if (current) list.scrollTop = current.offsetTop - list.offsetTop - list.clientHeight / 3;
