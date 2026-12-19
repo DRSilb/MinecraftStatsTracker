@@ -4,6 +4,8 @@ Nothing here loads or changes stats. It only reads the player dicts built by
 minecraft_stats_analyzer.process_player_files_from_dirs().
 """
 
+import json
+import os
 import random
 
 # --- Category and stat names ---
@@ -401,6 +403,61 @@ def stat_list(index, category, query=''):
     return entries
 
 
+# --- Block wall ---
+
+# Built by tools/update_block_textures.py.
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'block_textures.json'), encoding='utf-8') as f:
+    BLOCK_TEXTURES = json.load(f)
+
+WALL_TILES = 100
+
+
+def block_tile(block):
+    texture, *tint = BLOCK_TEXTURES['blocks'].get(short_key(block)) or [None]
+    return {
+        'block': block,
+        'label': stat_label('minecraft:mined', block),
+        'texture': f"{BLOCK_TEXTURES['textures']}{texture}.png" if texture else None,
+        'tint': tint[0] if tint else None,
+    }
+
+
+def block_wall(player):
+    """What a player has mined as 100 blocks, so each one stands for 1%.
+
+    Blocks under 1% share a mixed group, drawn with one tile each of the most
+    mined among them. Returns None if the player hasn't mined anything.
+    """
+    mined = player_stats(player).get('minecraft:mined', {})
+    mined = sorted(((b, n) for b, n in mined.items() if n > 0), key=lambda item: (-item[1], item[0]))
+    total = sum(n for _, n in mined)
+    if not total:
+        return None
+
+    main = [(b, n) for b, n in mined if n / total >= 1 / WALL_TILES]
+    rest = mined[len(main):]
+    groups = [{**block_tile(b), 'count': n} for b, n in main]
+    if rest:
+        groups.append({'block': None, 'count': sum(n for _, n in rest), 'kinds': len(rest)})
+
+    # Round down, then give the leftover tiles to whoever lost the most, so it's always 100.
+    for group in groups:
+        exact = WALL_TILES * group['count'] / total
+        group['tiles'] = int(exact)
+        group['lost'] = exact - int(exact)
+    spare = WALL_TILES - sum(g['tiles'] for g in groups)
+    for group in sorted(groups, key=lambda g: -g['lost'])[:spare]:
+        group['tiles'] += 1
+
+    tiles = []
+    for group in groups:
+        if group['block']:
+            tiles += [group] * group['tiles']
+        else:
+            tiles += [{**block_tile(rest[i % len(rest)][0]), 'mixed': True} for i in range(group['tiles'])]
+    return {'tiles': tiles, 'groups': groups, 'total': number(total)}
+
+
 # --- Player sheet ---
 
 def top_stats(player, category, limit=8, only=None):
@@ -422,8 +479,9 @@ def player_sheet(player, players, advancements):
 
     sections = [{'title': 'Distance travelled', 'category': custom,
                  'entries': top_stats(player, custom, only=lambda k: k.endswith('_one_cm'))}]
-    for category in ['minecraft:mined', 'minecraft:killed', 'minecraft:killed_by',
-                     'minecraft:crafted', 'minecraft:used']:
+    # Blocks mined get the wall instead of a list.
+    for category in ['minecraft:killed', 'minecraft:killed_by', 'minecraft:crafted',
+                     'minecraft:used', 'minecraft:picked_up']:
         sections.append({'title': category_label(category), 'category': category,
                          'entries': top_stats(player, category)})
 
@@ -450,6 +508,7 @@ def player_sheet(player, players, advancements):
             'key': key, 'label': label, 'text': row['text'][key],
             'rank': ordinal(row['rank'][key]) if row['rank'][key] else None,
         } for key, label, _ in COLUMNS],
+        'wall': block_wall(player),
         'sections': [s for s in sections if s['entries']],
         'general': general,
         'progress': progress,

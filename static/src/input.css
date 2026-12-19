@@ -130,6 +130,47 @@
     font-size: 24px;
   }
 
+  /* Textures are 16px wide; animated ones are tall strips, so show only the top frame. */
+  .block-face {
+    @apply block h-full w-full bg-lead;
+    background-image: var(--texture, none);
+    background-size: 100% auto;
+    background-repeat: no-repeat;
+    image-rendering: pixelated;
+  }
+  .block-face.is-tinted {
+    background-color: var(--tint);
+    background-blend-mode: multiply;
+    mask: var(--texture) top / 100% auto no-repeat;
+  }
+
+  /* 32px and 48px tiles are exactly 2x and 3x, which keeps the pixels square. */
+  .wall-blocks {
+    @apply grid w-fit self-start bg-lead;
+    grid-auto-rows: 32px;
+    grid-template-columns: repeat(10, 32px);
+  }
+  @media (min-width: 640px) {
+    .wall-blocks {
+      grid-auto-rows: 48px;
+      grid-template-columns: repeat(10, 48px);
+    }
+  }
+  /* 320px phones: the page margins leave less than ten 32px tiles. */
+  @media (max-width: 351px) {
+    .wall-blocks {
+      grid-auto-rows: 28px;
+      grid-template-columns: repeat(10, 28px);
+    }
+  }
+  /* Pointing at a block, in the wall or the list, picks out every one like it. */
+  [data-wall].is-picking .wall-blocks [data-block]:not(.is-picked) {
+    opacity: 0.2;
+  }
+  li[data-block].is-picked {
+    @apply bg-shade;
+  }
+
   /* Ranked lists: one colour, and every bar is labelled with its value. */
   .bar {
     @apply mt-1 block h-1.5 bg-bar;

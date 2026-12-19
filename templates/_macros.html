@@ -14,3 +14,8 @@
 {% macro player_with_face(id, name) -%}
 <span class="flex items-center gap-3">{{ face(id) }}{{ player_link(id, name) }}</span>
 {%- endmacro %}
+
+{# One block texture. Some are grey in the game's files and need their biome colour added. #}
+{% macro block(tile) -%}
+<span class="block-face{% if tile.tint %} is-tinted{% endif %}"{% if tile.texture %} style="--texture: url({{ tile.texture }}){% if tile.tint %}; --tint: {{ tile.tint }}{% endif %}"{% endif %}></span>
+{%- endmacro %}

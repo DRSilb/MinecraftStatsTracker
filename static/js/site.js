@@ -105,6 +105,20 @@ document.addEventListener('submit', event => {
     swap(formUrl(event.target));
 });
 
+for (const wall of document.querySelectorAll('[data-wall]')) {
+    const pick = name => {
+        wall.classList.toggle('is-picking', Boolean(name));
+        for (const el of wall.querySelectorAll('[data-block]')) {
+            el.classList.toggle('is-picked', el.dataset.block === name);
+        }
+    };
+    const pickFrom = event => pick(event.target.closest('[data-block]')?.dataset.block);
+    wall.addEventListener('pointerover', pickFrom);
+    wall.addEventListener('focusin', pickFrom);
+    wall.addEventListener('pointerleave', () => pick());
+    wall.addEventListener('focusout', () => pick());
+}
+
 for (const time of document.querySelectorAll('[data-local-time]')) {
     const date = new Date(time.dateTime);
     if (!isNaN(date)) time.textContent = date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });

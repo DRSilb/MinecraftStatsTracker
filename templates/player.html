@@ -1,12 +1,12 @@
 {% extends 'base.html' %}
-{% from '_macros.html' import stat_url, face with context %}
+{% from '_macros.html' import stat_url, face, block with context %}
 {% block title %}{{ sheet.name }}{% endblock %}
 
 {% block content %}
 <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
     <div class="flex items-center gap-4 text-[40px] sm:gap-5 sm:text-[64px]">
         {{ face(sheet.id) }}
-        <h1>{{ sheet.name }}</h1>
+        <h1 class="text-3xl sm:text-5xl">{{ sheet.name }}</h1>
     </div>
     <div class="w-full sm:w-64">
         <label for="switch-player" class="mb-1 block text-sm font-semibold">Switch player</label>
@@ -31,6 +31,33 @@
     </div>
     {% endfor %}
 </dl>
+
+{% if sheet.wall %}
+<section class="mt-12">
+    <h2>If everything {{ sheet.name }} mined were 100 blocks</h2>
+    <div class="mt-4 grid gap-x-12 gap-y-6 lg:grid-cols-[auto_minmax(0,1fr)]" data-wall>
+        <div class="wall-blocks" role="img" aria-label="A wall of 100 blocks, one for each percent of the {{ sheet.wall.total }} blocks mined. The list that follows has the same numbers.">
+            {% for tile in sheet.wall.tiles -%}
+            <span data-block="{{ 'mixed' if tile.mixed else tile.block }}" title="{{ tile.label }}">{{ block(tile) }}</span>
+            {%- endfor %}
+        </div>
+        <ul class="gap-x-10 self-start border-t-2 border-line sm:columns-2 lg:columns-1 xl:columns-2">
+            {% for group in sheet.wall.groups %}
+            <li class="flex items-center gap-3 border-b border-rule py-1.5 [break-inside:avoid]" data-block="{{ group.block or 'mixed' }}">
+                <span class="condensed w-9 flex-none text-right text-lg font-bold leading-tight">{{ group.tiles or '<1' }}%</span>
+                {% if group.block %}
+                <span class="h-6 w-6 flex-none">{{ block(group) }}</span>
+                <a class="min-w-0 hover:text-redstone" href="{{ stat_url('minecraft:mined', group.block) }}">{{ group.label }}</a>
+                {% else %}
+                <span class="text-muted">{{ group.kinds }} other {{ 'block' if group.kinds == 1 else 'blocks' }}</span>
+                {% endif %}
+                <span class="condensed ml-auto whitespace-nowrap leading-tight text-muted">{{ display.number(group.count) }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</section>
+{% endif %}
 
 {% if sheet.sections %}
 <div class="mt-12 grid gap-x-12 gap-y-12 md:grid-cols-2 lg:grid-cols-3">

@@ -7,4 +7,4 @@ tailwindcss-linux-x64
 *.old
 data/stats/
 data/advancements/
-openxbl_key.txt
+openxbl*.txt
