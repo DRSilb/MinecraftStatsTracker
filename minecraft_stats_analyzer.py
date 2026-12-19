@@ -5,8 +5,6 @@ import requests
 from flask import Flask, jsonify, render_template, request
 from flask_cors import CORS
 import logging
-import tempfile
-import shutil
 import time # Import the time module for adding delays
 
 # --- Basic Configuration ---
@@ -232,49 +230,6 @@ def load_all_data():
 def index():
     return render_template('index.html')
 
-@app.route('/api/upload_and_process_user_files', methods=['POST'])
-def upload_and_process_user_files():
-    """
-    Handles user-uploaded stats and advancements files, processes them, and returns merged data and any errors.
-    """
-    stats_files = request.files.getlist('stats_files')
-    advancements_files = request.files.getlist('advancements_files')
-
-    if not stats_files and not advancements_files:
-        return jsonify({"error": "No files were uploaded."}), 400
-    
-    # The check now only needs to validate the UUID format, not the player type.
-    stats_map = {f.filename[:-5]: f for f in stats_files if f.filename.endswith('.json') and is_uuid(f.filename[:-5])}
-    advancements_map = {f.filename[:-5]: f for f in advancements_files if f.filename.endswith('.json') and is_uuid(f.filename[:-5])}
-    
-    errors = []
-    all_uuids = set(stats_map.keys()) | set(advancements_map.keys())
-
-    try:
-        with tempfile.TemporaryDirectory() as temp_dir:
-            temp_stats_dir = os.path.join(temp_dir, 'stats')
-            temp_advancements_dir = os.path.join(temp_dir, 'advancements')
-            os.makedirs(temp_stats_dir)
-            os.makedirs(temp_advancements_dir)
-
-            for uuid in all_uuids:
-                if uuid in stats_map and uuid in advancements_map:
-                    stats_map[uuid].save(os.path.join(temp_stats_dir, f"{uuid}.json"))
-                    advancements_map[uuid].save(os.path.join(temp_advancements_dir, f"{uuid}.json"))
-                elif uuid in stats_map:
-                    errors.append(f"Mismatch: Stats file for {stats_map[uuid].filename} provided, but no matching advancements file.")
-                elif uuid in advancements_map:
-                    errors.append(f"Mismatch: Advancements file for {advancements_map[uuid].filename} provided, but no matching stats file.")
-
-            processed_data = process_player_files_from_dirs(temp_stats_dir, temp_advancements_dir)
-            player_list = list(processed_data.values())
-            
-            return jsonify({"processed_players": player_list, "errors": errors, "player_count": len(player_list)})
-
-    except Exception as e:
-        logging.error(f"An unexpected error occurred during file upload: {e}", exc_info=True)
-        return jsonify({"error": "An internal server error occurred."}), 500
-
 @app.route('/api/players')
 def get_players():
     """Returns the list of players found on the server."""
@@ -318,7 +273,6 @@ load_all_data()
 def get_selected_player_stats():
     data = request.get_json()
     player_ids = data.get('player_ids', [])
-    uploaded_players = data.get('uploaded_players', {})
 
     if not player_ids:
         return jsonify({"error": "No player IDs provided"}), 400
@@ -335,7 +289,7 @@ def get_selected_player_stats():
     total_distance = 0
 
     for player_id in player_ids:
-        player_data = uploaded_players.get(player_id) or PLAYER_FILES_DATA.get(player_id)
+        player_data = PLAYER_FILES_DATA.get(player_id)
         if not player_data or not player_data.get('has_stats'):
             continue
 

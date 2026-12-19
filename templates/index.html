@@ -163,33 +163,6 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
             <div class="lg:col-span-4">
-                <!-- User File Upload Section -->
-                <div class="control-panel-section">
-                    <h2 class="text-2xl font-semibold mb-4 flex items-center">
-                        <i class="fas fa-upload mr-2"></i>Upload Your Data
-                    </h2>
-                    <p class="text-sm text-gray-400 mb-4">Select your stats and advancements JSON files. Matched pairs will be processed.</p>
-                    
-                    <div class="space-y-4 mb-4">
-                        <div>
-                            <label for="stats-file-input">1. Select Stats File(s)</label>
-                            <input type="file" id="stats-file-input" accept=".json" multiple class="block w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-900 file:text-blue-300 hover:file:bg-blue-800"/>
-                             <div id="stats-file-status" class="text-xs text-gray-400 mt-1"></div>
-                        </div>
-                         <div>
-                            <label for="advancements-file-input">2. Select Advancements File(s)</label>
-                            <input type="file" id="advancements-file-input" accept=".json" multiple class="block w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-900 file:text-blue-300 hover:file:bg-blue-800"/>
-                            <div id="advancements-file-status" class="text-xs text-gray-400 mt-1"></div>
-                        </div>
-                    </div>
-
-                    <button id="upload-files-btn" class="w-full btn-primary" disabled>
-                        <i class="fas fa-sync-alt fa-spin mr-2 hidden" id="upload-spinner"></i>
-                        <span id="upload-btn-text">Process My Files</span>
-                    </button>
-                    <div id="upload-message" class="text-sm mt-3 text-center"></div>
-                </div>
-
                 <div class="control-panel-section">
                     <h2 class="text-2xl font-semibold mb-5 flex items-center">
                         <i class="fas fa-users mr-2"></i>Player Selection
@@ -204,10 +177,6 @@
                             <div id="player-checkboxes" class="space-y-3">
                                 <p id="player-loading-message" class="text-gray-400">Loading players...</p>
                             </div>
-                        </div>
-                        <div id="uploaded-player-list" class="hidden">
-                             <h3 class="font-bold text-lg text-gray-400 mb-2 border-b border-gray-700 pb-1">Your Uploaded Players</h3>
-                             <div id="uploaded-player-checkboxes" class="space-y-3"></div>
                         </div>
                     </div>
                 </div>
@@ -333,18 +302,6 @@
             const sortSpecificStatsBtn = document.getElementById('sort-specific-stats-btn');
             const sortByImpressiveCheckbox = document.getElementById('sort-by-impressive-checkbox');
             const playerListsContainer = document.getElementById('player-lists-container');
-
-            // File Upload Elements
-            const statsFileInput = document.getElementById('stats-file-input');
-            const advancementsFileInput = document.getElementById('advancements-file-input');
-            const statsFileStatus = document.getElementById('stats-file-status');
-            const advancementsFileStatus = document.getElementById('advancements-file-status');
-            const uploadFilesBtn = document.getElementById('upload-files-btn');
-            const uploadSpinner = document.getElementById('upload-spinner');
-            const uploadBtnText = document.getElementById('upload-btn-text');
-            const uploadMessage = document.getElementById('upload-message');
-            const uploadedPlayerListDiv = document.getElementById('uploaded-player-list');
-            const uploadedPlayerCheckboxesDiv = document.getElementById('uploaded-player-checkboxes');
 
 
             // --- Global State ---
@@ -628,75 +585,6 @@
                 advancementsControlsDiv.classList.toggle('hidden', isStats);
             }
 
-            // --- File Upload Logic ---
-            function checkFileUploadState() {
-                const statsFiles = statsFileInput.files;
-                const advancementsFiles = advancementsFileInput.files;
-                statsFileStatus.textContent = statsFiles.length > 0 ? `${statsFiles.length} file(s) selected` : 'No files selected.';
-                advancementsFileStatus.textContent = advancementsFiles.length > 0 ? `${advancementsFiles.length} file(s) selected` : 'No files selected.';
-                uploadFilesBtn.disabled = !(statsFiles.length > 0 || advancementsFiles.length > 0);
-            }
-            statsFileInput.addEventListener('change', checkFileUploadState);
-            advancementsFileInput.addEventListener('change', checkFileUploadState);
-
-            uploadFilesBtn.addEventListener('click', async () => {
-                const statsFiles = statsFileInput.files;
-                const advancementsFiles = advancementsFileInput.files;
-                if (statsFiles.length === 0 && advancementsFiles.length === 0) return;
-
-                setLoadingState(true, uploadFilesBtn, uploadSpinner, uploadBtnText);
-                uploadMessage.innerHTML = '';
-
-                const formData = new FormData();
-                Array.from(statsFiles).forEach(file => formData.append('stats_files', file));
-                Array.from(advancementsFiles).forEach(file => formData.append('advancements_files', file));
-
-                try {
-                    const response = await fetch('/api/upload_and_process_user_files', { method: 'POST', body: formData });
-                    const result = await response.json();
-
-                    if (!response.ok) throw new Error(result.error || `HTTP error! Status: ${response.status}`);
-                    
-                    const playerCount = result.player_count || 0;
-                    if (playerCount > 0) {
-                        const estimatedTime = playerCount * 1; // 1 second per player
-                        uploadMessage.innerHTML = `<span class="text-green-400">Successfully processed ${playerCount} player(s)! Estimated time: ${estimatedTime} seconds.</span>`;
-                    }
-
-                    let successMsg = '';
-                    if(result.processed_players && result.processed_players.length > 0) {
-                        result.processed_players.forEach(player => {
-                            allPlayersData[player.id] = player;
-                            const oldCheckbox = uploadedPlayerCheckboxesDiv.querySelector(`[data-player-id="${player.id}"]`);
-                            if (oldCheckbox) oldCheckbox.remove();
-                            const label = createPlayerCheckbox(player);
-                            uploadedPlayerCheckboxesDiv.appendChild(label);
-                        });
-                        uploadedPlayerListDiv.classList.remove('hidden');
-                        successMsg = `<span class="text-green-400">Successfully processed ${result.processed_players.length} player(s)!</span>`;
-                    }
-                    
-                    let errorMsg = '';
-                    if (result.errors && result.errors.length > 0) {
-                        errorMsg = `<br><span class="text-red-400">Errors:<ul>${result.errors.map(e => `<li>- ${e}</li>`).join('')}</ul></span>`;
-                    }
-                    
-                    uploadMessage.innerHTML = successMsg + errorMsg;
-                    if (!successMsg && !errorMsg) {
-                         uploadMessage.innerHTML = `<span class="text-yellow-400">No new valid player data was processed.</span>`;
-                    }
-
-                } catch (error) {
-                    console.error('File upload error:', error);
-                    uploadMessage.innerHTML = `<span class="text-red-400">Error: ${error.message}</span>`;
-                } finally {
-                    setLoadingState(false, uploadFilesBtn, uploadSpinner, uploadBtnText);
-                    statsFileInput.value = '';
-                    advancementsFileInput.value = '';
-                    checkFileUploadState();
-                }
-            });
-
             playerListsContainer.addEventListener('click', (e) => {
                 const removeBtn = e.target.closest('.remove-player-btn');
                 if (removeBtn) {
@@ -708,7 +596,6 @@
                         
                         updateStatCategoryDropdown();
                         
-                        if (uploadedPlayerCheckboxesDiv.children.length === 0) uploadedPlayerListDiv.classList.add('hidden');
                         if (playerCheckboxesDiv.children.length === 0) playerCheckboxesDiv.innerHTML = '<p class="text-gray-400 p-2">No server players remaining.</p>';
                     }
                 }
@@ -870,15 +757,6 @@
                     return;
                 }
 
-                const uploadedPlayers = {};
-                const uploadedPlayerCheckboxes = document.querySelectorAll('#uploaded-player-checkboxes input[name="players"]:checked');
-                uploadedPlayerCheckboxes.forEach(cb => {
-                    const playerId = cb.value;
-                    if (allPlayersData[playerId]) {
-                        uploadedPlayers[playerId] = allPlayersData[playerId];
-                    }
-                });
-
                 try {
                     const response = await fetch('/api/stats/selected', {
                         method: 'POST',
@@ -886,8 +764,7 @@
                             'Content-Type': 'application/json'
                         },
                         body: JSON.stringify({ 
-                            player_ids: selectedPlayerIds,
-                            uploaded_players: uploadedPlayers
+                            player_ids: selectedPlayerIds
                         })
                     });
                     const data = await response.json();
