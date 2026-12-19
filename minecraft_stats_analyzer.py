@@ -21,6 +21,8 @@ logging.info(f"Using project folder path: {project_folder}")
 DATA_DIR = os.path.join(project_folder, 'data')
 logging.info(f"Constructed DATA_DIR path is: {DATA_DIR}")
 ALL_ADVANCEMENTS_FILE_PATH = os.path.join(DATA_DIR, 'all_advancements.json')
+# One line holding the key. Listed in .gitignore; never commit it.
+OPENXBL_KEY_FILE_PATH = os.path.join(project_folder, 'openxbl_key.txt')
 LAST_UPDATE_FILE_PATH = os.path.join(project_folder, 'last_update.log')
 
 
@@ -61,14 +63,22 @@ def convert_bedrock_uuid_to_xuid(hex_string):
         logging.error(f"Could not convert Bedrock UUID {hex_string} to XUID: {e}")
         return None
 
+def load_openxbl_key():
+    try:
+        with open(OPENXBL_KEY_FILE_PATH, encoding='utf-8') as f:
+            return f.read().strip() or None
+    except OSError:
+        return None
+
 def fetch_bedrock_gamertag(xuid):
     """Fetches a Bedrock player's gamertag from the OpenXBL API."""
     if not xuid:
         return None
     
-    # IMPORTANT: Keep your API keys secure and do not hardcode them in production apps.
-    # Consider using environment variables instead. (this is not used anymore)
-    api_key = "3996e1ca-e904-460e-9224-66669daba74f"
+    api_key = load_openxbl_key()
+    if not api_key:
+        logging.warning(f"No OpenXBL key in {OPENXBL_KEY_FILE_PATH}, so Bedrock players show as IDs.")
+        return None
     headers = {
         "X-Authorization": api_key,
         "Accept": "application/json",
