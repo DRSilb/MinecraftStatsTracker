@@ -8,6 +8,8 @@ import json
 import os
 import random
 
+from mob_faces import FACES, ICONS
+
 # --- Category and stat names ---
 
 # Order here is the order of the category links on the stats page.
@@ -403,11 +405,39 @@ def stat_list(index, category, query=''):
     return entries
 
 
-# --- Block wall ---
+# --- Textures ---
 
 # Built by tools/update_block_textures.py.
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'block_textures.json'), encoding='utf-8') as f:
     BLOCK_TEXTURES = json.load(f)
+
+
+
+def mob_face(category, stat):
+    """The pieces that make up a mob's face, for the mob macro. None if there isn't one."""
+    if category not in ('minecraft:killed', 'minecraft:killed_by'):
+        return None
+    mob = short_key(stat)
+    root = BLOCK_TEXTURES['textures'].removesuffix('block/')
+    if mob in ICONS:
+        texture, size, pieces = f'item/{mob}', (16, 16), [(0, 0, 16, 16, 0, 0)]
+    elif mob in FACES:
+        texture, size, pieces = FACES[mob]
+        texture = f'entity/{texture}'
+    else:
+        return None
+    return {
+        'width': max(left + w for _, _, w, _, left, *_ in pieces),
+        'height': max(top + h for _, _, _, h, _, top, *_ in pieces),
+        'texture_width': size[0], 'texture_height': size[1],
+        'pieces': [{
+            'x': x, 'y': y, 'w': w, 'h': h, 'left': left, 'top': top,
+            'texture': f"{root}{f'entity/{layer[0]}' if layer else texture}.png",
+        } for x, y, w, h, left, top, *layer in pieces],
+    }
+
+
+# --- Block wall ---
 
 WALL_TILES = 100
 

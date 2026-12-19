@@ -129,6 +129,23 @@
   th .face {
     font-size: 24px;
   }
+  /* On the smallest phones a long name needs the room more than the face does. */
+  @media (max-width: 351px) {
+    td .face,
+    th .face {
+      display: none;
+    }
+  }
+
+  /* Mob faces come in different shapes, so each is fitted inside the same square. */
+  .mob {
+    @apply flex-none;
+    width: var(--mob, 24px);
+    height: var(--mob, 24px);
+  }
+  .mob image {
+    image-rendering: pixelated;
+  }
 
   /* Textures are 16px wide; animated ones are tall strips, so show only the top frame. */
   .block-face {
@@ -196,7 +213,7 @@
   }
 
   .picker a {
-    @apply flex items-baseline justify-between gap-4 border-b border-rule px-2 py-2;
+    @apply flex items-center justify-between gap-4 border-b border-rule px-2 py-2;
   }
   .picker a:hover {
     @apply bg-shade;

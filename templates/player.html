@@ -1,6 +1,8 @@
 {% extends 'base.html' %}
-{% from '_macros.html' import stat_url, face, block with context %}
+{% from '_macros.html' import stat_url, face, block, mob with context %}
 {% block title %}{{ sheet.name }}{% endblock %}
+
+{% block description %}{{ sheet.name }}'s stats on the BHS Minecraft server: {% for f in sheet.figures[:4] %}{{ f.text }} {{ f.label|lower }}{{ ', ' if not loop.last }}{% endfor %} and more.{% endblock %}
 
 {% block content %}
 <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
@@ -66,12 +68,15 @@
         <h2>{{ section.title }}</h2>
         <ol class="mt-3 border-t-2 border-line">
             {% for entry in section.entries %}
-            <li class="pt-2">
-                <a class="flex items-baseline justify-between gap-4 hover:text-redstone" href="{{ stat_url(entry.category, entry.stat) }}">
-                    <span>{{ entry.label }}</span>
-                    <span class="condensed text-lg leading-tight">{{ entry.text }}</span>
-                </a>
-                <span class="bar" style="width: {{ '%.2f'|format(entry.share) }}%"></span>
+            <li class="flex items-center gap-3 pt-2">
+                {{ mob(entry.category, entry.stat) }}
+                <div class="min-w-0 flex-1">
+                    <a class="flex items-baseline justify-between gap-4 hover:text-redstone" href="{{ stat_url(entry.category, entry.stat) }}">
+                        <span>{{ entry.label }}</span>
+                        <span class="condensed text-lg leading-tight">{{ entry.text }}</span>
+                    </a>
+                    <span class="bar" style="width: {{ '%.2f'|format(entry.share) }}%"></span>
+                </div>
             </li>
             {% endfor %}
         </ol>

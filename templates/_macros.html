@@ -15,6 +15,18 @@
 <span class="flex items-center gap-3">{{ face(id) }}{{ player_link(id, name) }}</span>
 {%- endmacro %}
 
+{# A mob's face, or nothing for stats that aren't about mobs. Its name is always next to it. #}
+{% macro mob(category, stat) -%}
+{% set face = display.mob_face(category, stat) %}
+{%- if face -%}
+<svg class="mob" viewBox="0 0 {{ face.width }} {{ face.height }}" aria-hidden="true">
+    {%- for p in face.pieces -%}
+    <svg x="{{ p.left }}" y="{{ p.top }}" width="{{ p.w }}" height="{{ p.h }}" viewBox="{{ p.x }} {{ p.y }} {{ p.w }} {{ p.h }}"><image href="{{ p.texture }}" width="{{ face.texture_width }}" height="{{ face.texture_height }}"/></svg>
+    {%- endfor -%}
+</svg>
+{%- endif %}
+{%- endmacro %}
+
 {# One block texture. Some are grey in the game's files and need their biome colour added. #}
 {% macro block(tile) -%}
 <span class="block-face{% if tile.tint %} is-tinted{% endif %}"{% if tile.texture %} style="--texture: url({{ tile.texture }}){% if tile.tint %}; --tint: {{ tile.tint }}{% endif %}"{% endif %}></span>
