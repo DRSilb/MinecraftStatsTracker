@@ -575,6 +575,7 @@ def player_sheet(player, players, advancements):
         'name': player['display_name'],
         'figures': [{
             'key': key, 'label': label, 'text': row['text'][key],
+            'place': row['rank'][key],
             'rank': ordinal(row['rank'][key]) if row['rank'][key] else None,
         } for key, label, _ in COLUMNS],
         'wall': block_wall(player),

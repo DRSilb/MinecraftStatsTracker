@@ -51,6 +51,19 @@
     @apply text-redstone decoration-redstone;
   }
 
+  .rank-gold {
+    @apply font-bold text-gold;
+  }
+  .rank-silver {
+    @apply font-bold text-silver;
+  }
+  .rank-bronze {
+    @apply font-bold text-bronze;
+  }
+  .rank-rest {
+    @apply text-quiet;
+  }
+
   /* Masthead */
   .wordmark {
     @apply text-lg font-extrabold sm:text-xl;

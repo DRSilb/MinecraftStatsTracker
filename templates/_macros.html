@@ -6,6 +6,11 @@
 <a class="link" href="{{ url_for('player_page', player_id=id) }}">{{ name }}</a>
 {%- endmacro %}
 
+{# Gold, silver, bronze, then something quieter. The place itself is always written out too. #}
+{% macro rank_color(place) -%}
+{{ {1: 'rank-gold', 2: 'rank-silver', 3: 'rank-bronze'}.get(place, 'rank-rest') }}
+{%- endmacro %}
+
 {# The name is always next to it, so the face itself stays out of the way of screen readers. #}
 {% macro face(id) -%}
 <span class="face" aria-hidden="true"{% if skins.get(id) %} style="--skin: url({{ skins[id] }})"{% endif %}></span>

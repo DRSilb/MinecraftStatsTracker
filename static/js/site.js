@@ -11,6 +11,8 @@ async function swap(url, { push = true } = {}) {
         [...document.querySelectorAll('[data-keep-scroll]')].map(el => [el.dataset.keepScroll, el.scrollTop]),
     );
 
+    const open = document.querySelector('[data-keep-open]')?.open;
+
     let html;
     try {
         const response = await fetch(url);
@@ -27,6 +29,9 @@ async function swap(url, { push = true } = {}) {
         const replacement = next.getElementById(region.id);
         if (replacement) region.replaceWith(replacement);
     }
+    // Once someone opens the graph, it stays open as they go from stat to stat.
+    const details = document.querySelector('[data-keep-open]');
+    if (details && open) details.open = true;
     document.title = next.title;
     if (push) history.pushState({}, '', url);
 

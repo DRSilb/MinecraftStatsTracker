@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from '_macros.html' import stat_url, face, block, mob with context %}
+{% from '_macros.html' import stat_url, face, block, mob, rank_color with context %}
 {% from '_chart.html' import plot, numbers with context %}
 {% block title %}{{ sheet.name }}{% endblock %}
 
@@ -27,29 +27,13 @@
         <dt class="text-sm font-semibold">{{ figure.label }}</dt>
         <dd>
             <span class="condensed block text-4xl font-bold lg:text-3xl">{{ figure.text }}</span>
-            <a class="link text-sm {{ 'font-semibold text-redstone' if figure.rank == '1st' else 'text-muted' }}" href="{{ url_for('index', sort=figure.key) }}">
+            <a class="link text-sm {{ rank_color(figure.place) }}" href="{{ url_for('index', sort=figure.key) }}">
                 {%- if figure.rank %}{{ figure.rank }} of {{ player_count }}{% else %}Unranked{% endif -%}
             </a>
         </dd>
     </div>
     {% endfor %}
 </dl>
-
-{% if charts %}
-<section class="mt-12">
-    <h2>Over time</h2>
-    <p class="mt-1 text-sm text-muted">The dots are saved copies of the stats. The lines just join them up.</p>
-    <div class="mt-5 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-        {% for chart in charts %}
-        <div>
-            <h3 class="mb-5 font-semibold">{{ chart.title }}</h3>
-            {{ plot(chart, chart.title, area=true) }}
-        </div>
-        {% endfor %}
-    </div>
-    {{ numbers(charts[0].dates, chart_columns, sheet.name) }}
-</section>
-{% endif %}
 
 {% if sheet.wall %}
 <section class="mt-12">
@@ -76,6 +60,25 @@
         </ul>
     </div>
 </section>
+{% endif %}
+
+{% if charts %}
+<details class="group mt-12 border-y border-rule">
+    <summary class="flex cursor-pointer items-baseline gap-4 py-2.5 hover:bg-shade">
+        <h2>Over time</h2>
+        <span class="link ml-auto text-sm text-muted"><span class="group-open:hidden">Show graphs</span><span class="hidden group-open:inline">Hide</span></span>
+    </summary>
+    <p class="mt-1 text-sm text-muted">The dots are saved copies of the stats. The lines just join them up.</p>
+    <div class="mt-5 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+        {% for chart in charts %}
+        <div>
+            <h3 class="mb-5 font-semibold">{{ chart.title }}</h3>
+            {{ plot(chart, chart.title, area=true) }}
+        </div>
+        {% endfor %}
+    </div>
+    {{ numbers(charts[0].dates, chart_columns, sheet.name) }}
+</details>
 {% endif %}
 
 {% if sheet.sections %}

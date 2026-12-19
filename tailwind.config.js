@@ -3,6 +3,10 @@ module.exports = {
   content: ["./templates/**/*.html", "./static/js/*.js"],
   theme: {
     colors: {
+      gold: "#F5C542", // 1st
+      silver: "#CBD5DC", // 2nd
+      bronze: "#D08B4C", // 3rd
+      quiet: "#7F8E9B", // everyone after that
       transparent: "transparent",
       current: "currentColor",
       night: "#141A21", // page

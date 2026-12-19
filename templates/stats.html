@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from '_macros.html' import stat_url, player_with_face, mob with context %}
+{% from '_macros.html' import stat_url, player_with_face, mob, rank_color with context %}
 {% from '_chart.html' import race with context %}
 {% block title %}{{ ranking.label }}, {{ display.category_label(ranking.category)|lower }}{% endblock %}
 
@@ -19,16 +19,22 @@
         <p class="mt-2 text-lg text-muted">{{ display.category_label(ranking.category) }}. Everyone combined: <strong class="font-semibold text-moon">{{ ranking.total }}</strong></p>
 
         {% if chart %}
-        <div class="mt-8">{{ race(chart, ranking.label) }}</div>
+        <details class="group mt-5 border-t border-rule" data-keep-open>
+            <summary class="flex cursor-pointer items-baseline py-2.5 hover:bg-shade">
+                <span class="font-semibold">Over time</span>
+                <span class="link ml-auto text-sm text-muted"><span class="group-open:hidden">Show graph</span><span class="hidden group-open:inline">Hide</span></span>
+            </summary>
+            <div class="pt-6">{{ race(chart, ranking.label) }}</div>
+        </details>
         {% endif %}
 
-        <table class="mt-8 w-full border-t-2 border-line">
+        <table class="{{ 'mt-0' if chart else 'mt-6' }} w-full border-t-2 border-line">
             <caption class="sr-only">Players ranked by {{ ranking.label }}</caption>
             <thead class="sr-only"><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Amount</th></tr></thead>
             <tbody>
                 {% for row in ranking.rows %}
                 <tr class="border-b border-rule" data-line="{{ row.id }}">
-                    <td class="condensed min-w-10 py-2.5 pr-4 align-top text-xl">{{ row.rank }}</td>
+                    <td class="condensed min-w-10 py-2.5 pr-4 align-top text-xl {{ rank_color(row.rank) }}">{{ row.rank }}</td>
                     <td class="w-full py-2.5 align-top text-lg font-semibold [overflow-wrap:break-word]">
                         {{ player_with_face(row.id, row.name) }}
                         <span class="bar mt-2" style="width: {{ '%.2f'|format(row.share) }}%"></span>
